@@ -15,7 +15,9 @@ La copia conserva la implementación del proyecto 1: Login biométrico, Home, al
 
 El responsable reportó compilación correcta desde esta carpeta. Esto no demuestra todavía autenticación ni operaciones con Firebase.
 
-Todavía no están configurados Hilt, Firebase Authentication, Firestore ni Mockito. Las carpetas de pruebas existen, pero contienen pruebas de plantilla. El paquete `di` solo contiene un `.gitkeep`; no proporciona dependencias aún.
+HU-0.1 está implementada en esta rama: Splash animado local, fondo azul oscuro, texto DogApp y transición a Login tras una espera de cinco segundos. Splash se retira de la pila. Login conserva por ahora su implementación biométrica heredada; su sustitución corresponde a HU-1. Este estado no implica que la rama ya esté integrada en `main`.
+
+Todavía no están configurados Hilt, Firebase Authentication, Firestore ni Mockito. JUnit, `core-testing:2.2.0` y `kotlinx-coroutines-test:1.9.0` están declarados para pruebas locales; además de las plantillas, existe `SplashViewModelTest` con tres casos comprobados. El paquete `di` solo contiene un `.gitkeep`; no proporciona dependencias aún.
 
 No marcar como terminada una HU del proyecto 2 por reutilizar su pantalla anterior: el almacenamiento y la autenticación deben migrarse y probarse.
 
@@ -60,8 +62,8 @@ Bajo `app/src/main/java/com/example/dogapp/`:
 
 | Paquete | Responsabilidad |
 | --- | --- |
-| `ui` | Fragments de login, home, nuevacita, detalle y editarcita; Adapter y ViewHolder. Splash se añadirá en su HU. |
-| `viewmodel` | Estado y coordinación de pantallas; se adaptará a Hilt y pruebas. |
+| `ui` | Fragments de splash, login, home, nuevacita, detalle y editarcita; Adapter y ViewHolder. |
+| `viewmodel` | Estado y coordinación de pantallas; SplashViewModel controla la espera. La adaptación general a Hilt sigue pendiente. |
 | `repository` | Acceso compartido a citas y API; se añadirá autenticación. |
 | `model` | Cita y respuestas de API; contrato remoto pendiente. |
 | `di` | Proveedores de Hilt; actualmente vacío. |
@@ -72,6 +74,23 @@ Bajo `app/src/main/java/com/example/dogapp/`:
 Los layouts están en `app/src/main/res/layout`; las rutas en `app/src/main/res/navigation/nav_graph.xml`.
 
 Las pruebas unitarias van en `app/src/test/java/com/example/dogapp/`, siguiendo los paquetes del código. `app/src/androidTest/` corresponde a pruebas de dispositivo, no sustituye el requisito de pruebas unitarias de ViewModel.
+
+## HU-0.1 Splash implementada
+
+- [fragment_splash.xml](app/src/main/res/layout/fragment_splash.xml) utiliza Data Binding, el azul oscuro existente y el texto compartido DogApp. Lottie reproduce y repite [splash_dog.json](app/src/main/res/raw/splash_dog.json), sin imágenes externas. La animación dura tres segundos por ciclo; su duración es independiente de los cinco segundos de pantalla.
+- [SplashFragment](app/src/main/java/com/example/dogapp/ui/splash/SplashFragment.kt) infla el binding, obtiene su ViewModel mediante `by viewModels()`, observa con `viewLifecycleOwner` y libera el binding en `onDestroyView()`.
+- [SplashViewModel](app/src/main/java/com/example/dogapp/viewmodel/SplashViewModel.kt) inicia una corrutina en `init`, ejecuta `delay(5_000L)` y publica `abrirLogin`. No bloquea el hilo principal ni accede a Firebase o API. No necesita Repository ni dependencias inyectadas para esta lógica.
+- El temporizador se conserva durante una rotación porque pertenece al ViewModel. Cuenta tiempo transcurrido, incluido el paso a segundo plano; no mide cinco segundos acumulados de visibilidad. Tras recreación del proceso se crea otra instancia y comienza otra espera. Reanudar una pantalla desde recientes no equivale a un arranque nuevo.
+- El Fragment consume la señal mediante `consumirAperturaLogin()` y ejecuta la acción del [grafo](app/src/main/res/navigation/nav_graph.xml). Splash es el destino inicial; `popUpTo` inclusivo lo retira al abrir Login, evitando regresar a él con Atrás.
+- Esta pantalla no compila ni precarga datos de la app. La espera y su organización son decisiones de implementación para cumplir la HU; no se atribuyen literalmente a los ejemplos del profesor. LiveData y corrutinas siguen el patrón de clase.
+
+### Validación de Splash
+
+- El responsable reportó compilación y prueba manual: presentación, animación, paso a Login y salida al escritorio con Atrás. También confirmó las comprobaciones de rotación y segundo plano. Son pruebas manuales reportadas, no pruebas instrumentadas.
+- Se revisaron Fragment, ViewModel, XML, navegación y referencias sin encontrar problemas bloqueantes. Se observó cierta falta de fluidez en el emulador; no se ha establecido su causa ni documentado una comparación con dispositivo físico.
+- Se ejecutó `:app:testDebugUnitTest --tests com.example.dogapp.viewmodel.SplashViewModelTest --offline` con `BUILD SUCCESSFUL`: tres pruebas, cero fallos, cero errores y cero omitidas. Comprueban ausencia de señal antes de cinco segundos, señal al completar el tiempo y consumo sin reiniciar el temporizador.
+- [SplashViewModelTest](app/src/test/java/com/example/dogapp/viewmodel/SplashViewModelTest.kt) utiliza JUnit, `InstantTaskExecutorRule`, `StandardTestDispatcher`, sustitución/restauración de `Dispatchers.Main` y tiempo virtual. Los tests no verifican apariencia ni navegación real; tampoco acreditan por sí solos el mínimo global de pruebas de todos los ViewModel.
+- Mockito no se añade para este caso porque Splash no tiene colaboradores que simular. Su uso en las pruebas de los otros ViewModel sigue pendiente según la rúbrica.
 
 ## Evidencia del código de clase
 
@@ -90,7 +109,7 @@ En los archivos de clase abreviados con `...`, el prefijo es `app/src/main/java/
 ## Decisiones necesarias antes de fijar el contrato remoto
 
 1. **Identidad y turno:** el PDF conserva la referencia a un ID autogenerado de Room, pero exige Firestore. Confirmar con el profesor cómo representar turno e identificador; no asumir que son el mismo campo.
-2. **Propiedad:** decidir si las citas pertenecen a un usuario o son compartidas por la veterinaria. Esto determina colecciones, consultas y permisos.
+2. **Propiedad:** el equipo acordó que cada usuario administra sus propias citas. Ratificar las rutas y reglas de acceso propuestas en el contrato antes de implementarlas.
 3. **Navegación:** actualmente se usa `citaId: Int`. Acordar el tipo remoto y actualizar todos los emisores/receptores juntos si cambia.
 4. **Sesión:** confirmar el comportamiento al reabrir tras Splash; no copiar automáticamente el salto por sesión persistida del ejemplo.
 5. **Resultados:** acordar firmas, errores, operaciones en curso y mecanismo asíncrono único antes de conectar pantallas. El contrato detallado se mantendrá en el documento compartido, sin definiciones contradictorias.
@@ -118,6 +137,7 @@ Los integrantes administrarán el mismo proyecto Firebase con sus cuentas indivi
 Abrir esta carpeta como proyecto existente en Android Studio y sincronizar Gradle. Se conservan por ahora las versiones copiadas del proyecto 1; no se actualizarán automáticamente para igualar las del ejemplo.
 
 - Compilación: `gradlew.bat assembleDebug`.
-- Pruebas locales, cuando estén preparadas: `gradlew.bat testDebugUnitTest`.
+- Pruebas locales: `gradlew.bat testDebugUnitTest`.
+- Solo Splash: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.SplashViewModelTest`.
 
-La base actual requiere biometría para ingresar y usa Room para citas. Crear requiere Internet para catálogo e imagen. Los pasos de configuración Firebase y Hilt se documentarán al implementarlos; crear el proyecto Firebase en la consola no conecta por sí solo esta aplicación.
+La app inicia en Splash y abre el Login biométrico heredado; las citas siguen usando Room. Crear requiere Internet para catálogo e imagen; Splash utiliza recursos locales. Los pasos de configuración Firebase y Hilt se documentarán al implementarlos; crear el proyecto Firebase en la consola no conecta por sí solo esta aplicación.
