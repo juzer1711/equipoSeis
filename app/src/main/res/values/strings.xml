@@ -1,0 +1,78 @@
+
+<resources>
+    <string name="app_name">DogApp</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
+    <string name="login_title">Login DogApp</string>
+    <string name="login_brand">DogApp</string>
+    <string name="login_dog_description">Cabeza de perro de DogApp</string>
+    <string name="login_fingerprint_description">Ingresar con huella digital</string>
+    <string name="biometric_title">Autenticación con Biometría</string>
+    <string name="biometric_subtitle">Ingrese su huella digital</string>
+    <string name="biometric_cancel">Cancelar</string>
+    <string name="biometric_unavailable">No se puede iniciar la autenticación. Comprueba que el dispositivo tenga un sensor disponible y una huella registrada.</string>
+
+    <!-- HU 2: Home -->
+    <string name="home_title">Administrador\nde Citas</string>
+    <string name="home_add_appointment">Crear nueva cita</string>
+    <string name="error_cargar_citas">No se pudieron cargar las citas. Intenta nuevamente.</string>
+    <string name="home_cargando_citas">Cargando citas</string>
+    <string name="home_sin_citas">Aún no hay citas.\nUsa el botón + para crear la primera.</string>
+    <string name="home_reintentar">Reintentar</string>
+
+    <!-- HU 3: Nueva Cita -->
+    <string name="titulo_nueva_cita">Nueva Cita</string>
+    <string name="volver_home">Volver al Home</string>
+    <string name="hint_nombre_mascota">Nombre de la Mascota</string>
+    <string name="hint_raza">Raza</string>
+    <string name="hint_nombre_propietario">Nombre del Propietario</string>
+    <string name="hint_telefono">Teléfono</string>
+    <string name="hint_sintomas">Síntomas</string>
+    <string name="guardar_cita">Guardar Cita</string>
+
+    <string name="selecciona_sintoma">Selecciona un síntoma</string>
+    <string name="cita_guardada_correctamente">Cita guardada correctamente</string>
+
+    <string-array name="sintomas">
+        <item>Solo duerme</item>
+        <item>No come</item>
+        <item>Fractura extremidad</item>
+        <item>Tiene pulgas</item>
+        <item>Tiene garrapatas</item>
+        <item>Bota demasiado pelo</item>
+    </string-array>
+
+    <string name="error_cargar_razas">No se pudieron cargar las razas</string>
+    <string name="error_catalogo_no_disponible">No hay un catálogo de razas disponible. Vuelve a abrir Nueva Cita.</string>
+    <string name="error_raza_invalida">Selecciona una raza válida de las sugerencias</string>
+    <string name="error_obtener_imagen">No se pudo obtener la imagen. Intenta guardar nuevamente</string>
+    <string name="error_guardar_cita">No se pudo guardar la cita</string>
+
+    <!-- HU 4: Detalle de Cita -->
+    <string name="titulo_detalle_cita">Detalle de la Cita</string>
+    <string name="label_turno_simple">#%1$d</string>
+    <string name="label_propietario_fmt">Propietario: %1$s</string>
+    <string name="label_telefono_fmt">Teléfono: %1$s</string>
+    <string name="label_nombre_mascota">Nombre de la Mascota</string>
+    <string name="label_raza">Raza</string>
+    <string name="label_sintomas">Síntomas</string>
+    <string name="btn_editar_cita">Editar Cita</string>
+    <string name="btn_eliminar_cita">Eliminar Cita</string>
+    <string name="dialog_eliminar_titulo">Eliminar Cita</string>
+    <string name="dialog_eliminar_mensaje">¿Estás seguro de que deseas eliminar esta cita?</string>
+    <string name="dialog_eliminar_confirmar">Eliminar</string>
+    <string name="dialog_eliminar_cancelar">Cancelar</string>
+    <string name="cita_eliminada">Cita eliminada correctamente</string>
+
+    <!-- HU 5: Editar Cita -->
+    <string name="titulo_editar_cita">Editar Cita</string>
+    <string name="volver_detalle">Volver al detalle de la cita</string>
+
+    <string name="error_cita_no_disponible">No se pudo recuperar la cita. Regresa al detalle e intenta nuevamente.</string>
+    <string name="error_campos_edicion">Revisa los campos: mascota hasta 15 caracteres, propietario hasta 30 y teléfono de hasta 10 dígitos.</string>
+    <string name="error_raza_edicion">Espera a que carguen las razas y selecciona una opción válida.</string>
+    <string name="error_actualizar_cita">No se pudo actualizar la cita. Tus cambios siguen en el formulario.</string>
+    <string name="cita_actualizada_correctamente">Cita actualizada correctamente</string>
+
+</resources>
