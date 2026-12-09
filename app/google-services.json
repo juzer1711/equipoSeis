@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1032598209585",
+    "project_id": "dogapppro2-equipo-seis",
+    "storage_bucket": "dogapppro2-equipo-seis.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1032598209585:android:35f32cf6931634d8c48110",
+        "android_client_info": {
+          "package_name": "com.example.dogapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAfceGmFMQuSBZJbKHdqHPWq7tGmxgB1Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -5,9 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
-import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -15,62 +13,17 @@ import androidx.navigation.navOptions
 import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentLoginBinding
 import com.example.dogapp.viewmodel.LoginViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
-// HU-1: solicita biometría al sistema y navega según el resultado del ViewModel.
+// HU-1: presenta el formulario; delega la autenticación al ViewModel.
+@AndroidEntryPoint
 class LoginFragment : Fragment() {
 
-    // El binding generado conecta Kotlin con el XML; solo se usa mientras existe la vista.
+    // El Fragment puede sobrevivir a su vista; el binding solo existe entre sus callbacks.
     private var _binding: FragmentLoginBinding? = null
     private val binding get() = _binding!!
 
     private val viewModel: LoginViewModel by viewModels()
-    private lateinit var biometricPrompt: BiometricPrompt
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        // Android realiza la autenticación; el callback entrega el resultado al ViewModel.
-        biometricPrompt = BiometricPrompt(
-            this,
-            ContextCompat.getMainExecutor(requireContext()),
-            object : BiometricPrompt.AuthenticationCallback() {
-
-                override fun onAuthenticationSucceeded(
-                    result: BiometricPrompt.AuthenticationResult
-                ) {
-                    super.onAuthenticationSucceeded(result)
-                    viewModel.finalizarAutenticacion(true)
-                }
-
-                override fun onAuthenticationError(
-                    errorCode: Int,
-                    errString: CharSequence
-                ) {
-                    super.onAuthenticationError(errorCode, errString)
-                    viewModel.finalizarAutenticacion(false)
-
-                    val cancelado =
-                        errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
-                                errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
-                                errorCode == BiometricPrompt.ERROR_CANCELED
-
-                    if (!cancelado && isAdded) {
-                        Toast.makeText(
-                            requireContext(),
-                            errString,
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-
-                override fun onAuthenticationFailed() {
-                    super.onAuthenticationFailed()
-                    // Android muestra el fallo y permite volver a intentar.
-                    // El diálogo sigue abierto; no habilitamos otro intento.
-                }
-            }
-        )
-    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -81,18 +34,47 @@ class LoginFragment : Fragment() {
         return binding.root
     }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // La expresion XML de enabled observa autenticando gracias al lifecycleOwner.
+        // Data Binding observa autenticando; los listeners entregan las acciones al ViewModel.
         binding.lifecycleOwner = viewLifecycleOwner
         binding.viewModel = viewModel
 
-        binding.fingerprintAnimation.setOnClickListener {
-            autenticar()
+        binding.editEmail.doAfterTextChanged {
+            actualizarCamposCompletos()
+        }
+
+        binding.editPassword.doAfterTextChanged {
+            actualizarCamposCompletos()
+        }
+
+        actualizarCamposCompletos()
+
+        binding.btnLogin.setOnClickListener {
+            viewModel.iniciarSesion(
+                binding.editEmail.text.toString(),
+                binding.editPassword.text.toString()
+            )
+        }
+
+        binding.tvRegistro.setOnClickListener {
+            viewModel.registrarUsuario(
+                binding.editEmail.text.toString(),
+                binding.editPassword.text.toString()
+            )
+        }
+
+        // Observa solo mientras existe la vista y consume cada mensaje antes de presentarlo.
+        viewModel.error.observe(viewLifecycleOwner) { mensaje ->
+            if (mensaje != null) {
+                viewModel.consumirError()
+                Toast.makeText(
+                    requireContext(),
+                    mensaje,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
 
         viewModel.autenticado.observe(viewLifecycleOwner) { correcto ->
@@ -103,8 +85,8 @@ class LoginFragment : Fragment() {
                     R.id.homeFragment,
                     null,
                     navOptions {
-                        // Retira Login: Atrás desde Home no vuelve a la pantalla de huella.
                         popUpTo(R.id.loginFragment) {
+                            // Atrás desde Home no vuelve al formulario ya autenticado.
                             inclusive = true
                         }
                     }
@@ -113,37 +95,18 @@ class LoginFragment : Fragment() {
         }
     }
 
-    private fun autenticar() {
-        if (viewModel.autenticando.value == true) return
-
-        val autenticadores =
-            BiometricManager.Authenticators.BIOMETRIC_STRONG
-
-        // Comprueba sensor/credencial compatible antes de abrir el diálogo.
-        val disponibilidad = BiometricManager.from(requireContext())
-            .canAuthenticate(autenticadores)
-
-        if (disponibilidad != BiometricManager.BIOMETRIC_SUCCESS) {
-            Toast.makeText(
-                requireContext(),
-                R.string.biometric_unavailable,
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(getString(R.string.biometric_title))
-            .setSubtitle(getString(R.string.biometric_subtitle))
-            .setNegativeButtonText(getString(R.string.biometric_cancel))
-            .setAllowedAuthenticators(autenticadores)
-            .build()
-
-        viewModel.iniciarAutenticacion()
-        biometricPrompt.authenticate(promptInfo)
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        // Android ya restauró los campos; recalcula la habilitación de las acciones.
+        actualizarCamposCompletos()
     }
 
-    // El Fragment puede seguir en la pila sin su vista; libera el binding para no retenerla.
+    private fun actualizarCamposCompletos() {
+        binding.camposCompletos =
+            !binding.editEmail.text.isNullOrBlank() &&
+                    !binding.editPassword.text.isNullOrBlank()
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

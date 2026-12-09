@@ -1,17 +1,18 @@
-
 <resources>
+    <!-- Identidad global y texto de marca compartido con Splash. -->
     <string name="app_name">DogApp</string>
-    <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
-
-    <string name="login_title">Login DogApp</string>
     <string name="login_brand">DogApp</string>
+
+    <!-- HU-1: formulario y accesibilidad. -->
     <string name="login_dog_description">Cabeza de perro de DogApp</string>
-    <string name="login_fingerprint_description">Ingresar con huella digital</string>
-    <string name="biometric_title">Autenticación con Biometría</string>
-    <string name="biometric_subtitle">Ingrese su huella digital</string>
-    <string name="biometric_cancel">Cancelar</string>
-    <string name="biometric_unavailable">No se puede iniciar la autenticación. Comprueba que el dispositivo tenga un sensor disponible y una huella registrada.</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_button">Login</string>
+    <string name="login_register">Regístrate</string>
+
+    <!-- HU-1: mensajes exigidos para los fallos de autenticación y registro. -->
+    <string name="login_incorrecto">Login incorrecto</string>
+    <string name="registro_error">Error en el registro</string>
 
     <!-- HU 2: Home -->
     <string name="home_title">Administrador\nde Citas</string>
