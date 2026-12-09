@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Base de la aplicación. -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- HU-1: Login y registro. -->
     <color name="login_background">#303030</color>
     <color name="login_text">#FFFFFF</color>
+    <color name="login_orange">#FF9800</color>
+    <color name="login_field_border_idle">#151B20</color>
+    <color name="login_action_disabled">#BDBDBD</color>
+
+    <!-- Paleta de citas; Splash también reutiliza el azul oscuro. -->
     <color name="appointment_pink">#F05861</color>
+    <color name="appointment_dark_blue">#243746</color>
+
+    <!-- Campos compartidos por los formularios de citas. -->
     <color name="field_focus_purple">#673AB7</color>
     <color name="field_hint_gray">#757575</color>
     <color name="field_outline_gray">#9E9E9E</color>
-    <color name="appointment_dark_blue">#243746</color>
 </resources>
