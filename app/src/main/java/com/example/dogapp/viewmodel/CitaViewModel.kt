@@ -13,16 +13,18 @@ import com.example.dogapp.repository.RazaRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.example.dogapp.R
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
 // Compartido HU-2 a HU-5: coordina Repository y publica estado, sin conservar vistas.
 // MutableLiveData privado permite escribir aquí; la UI observa LiveData y solicita acciones.
 // viewModelScope inicia corrutinas ligadas al ViewModel y las cancela al destruirse.
-class CitaViewModel(
-    application: Application
+@HiltViewModel
+class CitaViewModel @Inject constructor(
+    application: Application,
+    private val citaRepository: CitaRepository,
+    private val razaRepository: RazaRepository
 ) : AndroidViewModel(application) {
-
-    private val citaRepository = CitaRepository(application)
-    private val razaRepository = RazaRepository()
 
     // HU-2: lista y estados de Home.
     private val _citas = MutableLiveData<List<Cita>>()
@@ -67,7 +69,7 @@ class CitaViewModel(
     val errorEditarCita: LiveData<String?> = _errorEditarCita
 
     // HU-4/HU-5: espera el resultado del Repository y lo publica para detalle/edición.
-    fun cargarCitaPorId(citaId: Int) {
+    fun cargarCitaPorId(citaId: String){
         viewModelScope.launch {
             try {
                 _citaSeleccionada.value = citaRepository.obtenerCitaPorId(citaId)
@@ -84,7 +86,7 @@ class CitaViewModel(
     fun eliminarCita(cita: Cita) {
         viewModelScope.launch {
             try {
-                citaRepository.eliminarCita(cita)
+                citaRepository.eliminarCita(cita.id)
                 _citaEliminada.value = true
             } catch (e: CancellationException) {
                 throw e
@@ -310,13 +312,7 @@ class CitaViewModel(
                     imagenUrl = imagen
                 )
 
-                val filasActualizadas =
-                    citaRepository.actualizarCita(modificada)
-
-                // Cero filas no equivale a éxito: la cita pudo dejar de existir.
-                check(filasActualizadas == 1) {
-                    "La cita no pudo actualizarse"
-                }
+                citaRepository.actualizarCita(modificada)
 
                 _citaSeleccionada.value = modificada
                 _citaActualizada.value = true

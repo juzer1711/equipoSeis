@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import com.google.firebase.firestore.FirebaseFirestore
 
 // Infraestructura compartida: proporciona el servicio externo que usa HU-1.
 @Module
@@ -17,5 +18,11 @@ object FirebaseModule {
     fun provideFirebaseAuth(): FirebaseAuth {
         // Hilt reutiliza esta instancia durante la vida de su componente de aplicación.
         return FirebaseAuth.getInstance()
+    }
+
+    @Provides
+    @Singleton
+    fun provideFirebaseFirestore(): FirebaseFirestore {
+        return FirebaseFirestore.getInstance()
     }
 }

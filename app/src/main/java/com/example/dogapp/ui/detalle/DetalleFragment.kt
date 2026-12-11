@@ -15,11 +15,13 @@ import com.example.dogapp.R
 import com.example.dogapp.databinding.FragmentDetalleBinding
 import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.CitaViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
 private const val ARG_PARAM1 = "param1"
 private const val ARG_PARAM2 = "param2"
 
 // HU-4: presenta una cita, solicita su borrado y abre HU-5 por ID.
+@AndroidEntryPoint
 class DetalleFragment : Fragment() {
     // El binding generado conecta Kotlin con el XML; solo se usa mientras existe la vista.
     private var _binding: FragmentDetalleBinding? = null
@@ -41,15 +43,14 @@ class DetalleFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         // Obtener el ID enviado desde HomeFragment
-        val citaId = arguments?.getInt("citaId", -1) ?: -1
+        val citaId = arguments?.getString("citaId")
 
         setupListeners()
         setupObservers()
 
-        if (citaId != -1) {
+        if (!citaId.isNullOrBlank()) {
             citaViewModel.cargarCitaPorId(citaId)
         } else {
-            Log.e("DetalleFragment", "No se proporcionó un citaId válido")
             findNavController().navigateUp()
         }
     }
@@ -65,7 +66,7 @@ class DetalleFragment : Fragment() {
         binding.btnEditarCita.setOnClickListener {
             citaActual?.let { cita ->
                 val bundle = Bundle().apply {
-                    putInt("citaId", cita.id)
+                    putString("citaId", cita.id)
                 }
                 findNavController().navigate(
                     R.id.action_detalleFragment_to_editarCitaFragment,
@@ -110,7 +111,7 @@ class DetalleFragment : Fragment() {
         // Todos los campos y la imagen pertenecen al registro consultado por ID.
         binding.tvTituloDetalle.text = cita.nombreMascota
 
-        binding.tvTurnoDetalle.text = getString(R.string.label_turno_simple, cita.id)
+        binding.tvTurnoDetalle.text = getString(R.string.label_turno_simple, cita.turno)
         binding.tvRazaDetalle.text = cita.raza
         binding.tvSintomaDetalle.text = cita.sintoma
         binding.tvNombrePropietarioDetalle.text = getString(R.string.label_propietario_fmt, cita.nombrePropietario)

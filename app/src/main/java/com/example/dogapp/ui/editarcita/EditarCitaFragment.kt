@@ -13,8 +13,10 @@ import com.example.dogapp.viewmodel.CitaViewModel
 import android.widget.Toast
 import androidx.core.widget.doOnTextChanged
 import com.example.dogapp.R
+import dagger.hilt.android.AndroidEntryPoint
 
 // HU-5: presenta el borrador; el ViewModel valida y actualiza el registro original.
+@AndroidEntryPoint
 class EditarCitaFragment : Fragment() {
 
     // El binding generado conecta Kotlin con el XML; solo se usa mientras existe la vista.
@@ -49,9 +51,9 @@ class EditarCitaFragment : Fragment() {
 
         formularioPrecargado = savedInstanceState?.getBoolean("formularioPrecargado", false) ?: false
 
-        val citaId = arguments?.getInt("citaId", -1) ?: -1
+        val citaId = arguments?.getString("citaId")
 
-        if (citaId <= 0) {
+        if (citaId.isNullOrBlank()) {
             findNavController().navigateUp()
             return
         }

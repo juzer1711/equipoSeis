@@ -9,7 +9,7 @@ import com.example.dogapp.ui.viewholder.CitaViewHolder
 
 // HU-2: conecta la lista con tarjetas reciclables y entrega la selección al Fragment.
 class CitaAdapter(
-    private val alSeleccionarCita: (Int) -> Unit
+    private val alSeleccionarCita: (String) -> Unit
 ) : RecyclerView.Adapter<CitaViewHolder>() {
 
     private var citas: List<Cita> = emptyList()
