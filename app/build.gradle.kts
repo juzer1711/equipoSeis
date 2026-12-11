@@ -50,11 +50,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.livedata.ktx)
 
-    // Citas heredadas: conservar Room hasta completar su migración a Firestore.
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
-
     // API de razas e imágenes.
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
@@ -64,6 +59,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.firebase.firestore)
 
     // Infraestructura compartida de inyección de dependencias.
     implementation(libs.hilt.android)

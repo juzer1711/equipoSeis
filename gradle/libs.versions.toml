@@ -69,6 +69,7 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 
 # Pruebas locales y de dispositivo
 junit = { group = "junit", name = "junit", version.ref = "junit" }

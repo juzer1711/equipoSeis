@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import android.util.Log
 
 // HU-1: coordina login y registro; publica progreso, éxito y errores sin retener vistas.
 @HiltViewModel
@@ -44,6 +45,7 @@ class LoginViewModel @Inject constructor(
                 // Cancelar la corrutina no equivale a credenciales incorrectas.
                 throw e
             } catch (e: Exception) {
+                Log.e("DogAppAuth", "Fallo al iniciar sesion", e)
                 _error.value = R.string.login_incorrecto
             } finally {
                 _autenticando.value = false
@@ -65,6 +67,7 @@ class LoginViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Log.e("DogAppAuth", "Fallo al registrar usuario", e)
                 _error.value = R.string.registro_error
             } finally {
                 _autenticando.value = false
