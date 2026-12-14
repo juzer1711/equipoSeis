@@ -84,7 +84,7 @@ class DetalleFragment : Fragment() {
     }
 
     private fun setupObservers() {
-        // Mostrar los datos de la cita cuando se carguen desde Room
+        // Presenta el documento solicitado por ID cuando el ViewModel lo publica.
         citaViewModel.citaSeleccionada.observe(viewLifecycleOwner) { cita ->
             if (cita != null) {
                 citaActual = cita
@@ -92,7 +92,7 @@ class DetalleFragment : Fragment() {
             }
         }
 
-        // Al confirmar eliminación en Room, muestra Toast y vuelve a Home
+        // Al confirmar el borrado remoto, muestra Toast y vuelve a Home.
         citaViewModel.citaEliminada.observe(viewLifecycleOwner) { eliminada ->
             if (eliminada == true) {
                 Toast.makeText(

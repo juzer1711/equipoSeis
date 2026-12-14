@@ -10,11 +10,13 @@ import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
+// Base compartida HU-2 a HU-5: Hilt entrega los servicios; la UI no accede a Firebase.
 class CitaRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val firebaseAuth: FirebaseAuth
 ) {
 
+    // La sesión fija la ruta; el acceso entre usuarios también debe protegerse con reglas remotas.
     private fun usuarioActual(): DocumentReference {
         val uid = firebaseAuth.currentUser?.uid
             ?: error("No hay un usuario autenticado")
@@ -34,9 +36,12 @@ class CitaRepository @Inject constructor(
             "La cita no tiene un turno valido"
         }
 
+        // No se duplica el identificador como campo persistido.
         return cita.copy(id = documento.id)
     }
 
+    // HU-2: lectura puntual y ordenada; exige servidor y propaga errores, no los oculta como vacío.
+    // await() suspende sin bloquear el hilo mientras termina la Task de Firebase.
     suspend fun obtenerCitas(): List<Cita> {
         val resultado = citasDelUsuario()
             .orderBy("turno")
@@ -61,6 +66,7 @@ class CitaRepository @Inject constructor(
         }
     }
 
+    // Base HU-3: contador y cita se escriben juntos; el bloque puede repetirse por concurrencia.
     suspend fun insertarCita(cita: Cita): Cita {
         val usuario = usuarioActual()
         val nuevaReferencia = usuario.collection("citas").document()
@@ -103,6 +109,7 @@ class CitaRepository @Inject constructor(
         }.await()
     }
 
+    // Base HU-5: update exige un documento existente y conserva turno y síntoma.
     suspend fun actualizarCita(cita: Cita) {
         require(cita.id.isNotBlank())
 
@@ -120,6 +127,7 @@ class CitaRepository @Inject constructor(
             .await()
     }
 
+    // Base HU-4: no modifica el contador; eliminar no renumera las citas restantes.
     suspend fun eliminarCita(citaId: String) {
         require(citaId.isNotBlank())
 

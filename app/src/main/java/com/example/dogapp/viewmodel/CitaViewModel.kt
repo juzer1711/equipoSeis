@@ -82,7 +82,7 @@ class CitaViewModel @Inject constructor(
         }
     }
 
-    // HU-4: publica éxito después de completar el DAO, no al pulsar el botón.
+    // HU-4: publica éxito después de completar el borrado remoto, no al pulsar el botón.
     fun eliminarCita(cita: Cita) {
         viewModelScope.launch {
             try {
@@ -110,7 +110,6 @@ class CitaViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("CitaViewModel", "Error al consultar las citas", e)
 
                 _errorCitas.value = getApplication<Application>()
                     .getString(R.string.error_cargar_citas)
@@ -303,7 +302,7 @@ class CitaViewModel @Inject constructor(
                     original.imagenUrl
                 }
 
-                // copy conserva los campos no indicados: ID y síntoma no se reemplazan.
+                // copy conserva los campos no indicados: ID, turno y síntoma no se reemplazan.
                 val modificada = original.copy(
                     nombreMascota = nombre,
                     raza = razaValidada,

@@ -1,8 +1,7 @@
 package com.example.dogapp.utils
 
-// Compartido: nombre estable de Room y rutas de API usadas por HU-3/HU-5.
+// Compartido HU-3/HU-5: URL base y endpoints de la API de perros.
 object Constants {
-    const val NAME_BD = "dogapp_database"
 
     const val BASE_URL = "https://dog.ceo/"
 

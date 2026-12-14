@@ -38,7 +38,7 @@ class CitaAdapter(
         return citas.size
     }
 
-    // Sustituye los datos presentados; cambiar esta lista no escribe en Room.
+    // Sustituye los datos presentados; cambiar esta lista no escribe en Firestore.
     fun actualizarCitas(nuevasCitas: List<Cita>) {
         citas = nuevasCitas.toList()
         notifyDataSetChanged()

@@ -8,7 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import com.google.firebase.firestore.FirebaseFirestore
 
-// Infraestructura compartida: proporciona el servicio externo que usa HU-1.
+// Infraestructura compartida: Authentication para HU-1 y Firestore para las citas.
 @Module
 @InstallIn(SingletonComponent::class)
 object FirebaseModule {

@@ -55,7 +55,7 @@ dependencies {
     implementation(libs.retrofit.converter.gson)
     implementation(libs.glide)
 
-    // HU-1: Firebase Authentication y espera de Task mediante corrutinas.
+    // Firebase: Authentication (HU-1), Firestore (citas) y espera de Task con corrutinas.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.kotlinx.coroutines.play.services)

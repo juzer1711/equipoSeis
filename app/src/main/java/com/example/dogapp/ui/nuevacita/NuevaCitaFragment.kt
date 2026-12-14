@@ -130,7 +130,7 @@ class NuevaCitaFragment : Fragment() {
             binding.actvRaza.setAdapter(adaptador)
         }
 
-        // Solo el resultado de Room permite anunciar éxito y volver a Home.
+        // Solo el guardado remoto completado permite anunciar éxito y volver a Home.
         citaViewModel.citaGuardada.observe(viewLifecycleOwner) { guardada ->
             if (guardada == true) {
 
