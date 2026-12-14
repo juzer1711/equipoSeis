@@ -1,19 +1,14 @@
 package com.example.dogapp.model
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-
-// Compartido HU-2 a HU-5: una instancia representa una fila; el ID identifica la cita.
-@Entity(tableName = "citas")
+// Compartido HU-2 a HU-5: valores predeterminados para deserializar documentos de Firestore.
+// id se recupera del documento; turno es el consecutivo visible, no la posición de la tarjeta.
 data class Cita(
-    @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
-    val nombreMascota: String,
-    val raza: String,
-    val nombrePropietario: String,
-    // Texto para conservar ceros iniciales.
-    val telefono: String,
-    val sintoma: String,
-    // URL persistida para mostrar la misma imagen en Home y Detalle.
-    val imagenUrl: String
+    val id: String = "",
+    val turno: Long = 0L,
+    val nombreMascota: String = "",
+    val raza: String = "",
+    val nombrePropietario: String = "",
+    val telefono: String = "",
+    val sintoma: String = "",
+    val imagenUrl: String = ""
 )

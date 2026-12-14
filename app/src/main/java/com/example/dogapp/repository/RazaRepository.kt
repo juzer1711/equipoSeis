@@ -4,9 +4,10 @@ package com.example.dogapp.repository
 import com.example.dogapp.webservice.RetrofitClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
 // HU-3/HU-5: consulta y transforma respuestas remotas; no conoce vistas ni navegación.
-class RazaRepository {
+class RazaRepository @Inject constructor() {
 
     suspend fun obtenerRazas(): List<String> {
         return withContext(Dispatchers.IO) {

@@ -17,9 +17,6 @@ lifecycle = "2.11.0"
 # Corrutinas
 coroutines = "1.9.0"
 
-# Persistencia local: citas pendientes de migración
-room = "2.8.5"
-
 # API e imágenes
 retrofit = "2.9.0"
 glide = "4.12.0"
@@ -54,11 +51,6 @@ androidx-lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecy
 # Corrutinas: puente entre Task de Firebase y suspend
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 
-# Persistencia local: conservar mientras las citas utilicen Room
-androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
-androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
-androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
-
 # API e imágenes
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 retrofit-converter-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
@@ -69,6 +61,7 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 
 # Pruebas locales y de dispositivo
 junit = { group = "junit", name = "junit", version.ref = "junit" }

@@ -16,8 +16,10 @@ import com.example.dogapp.databinding.FragmentNuevaCitaBinding
 import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.CitaViewModel
 import com.example.dogapp.R
+import dagger.hilt.android.AndroidEntryPoint
 
 // HU-3: recoge campos y observa resultados; el ViewModel coordina API y guardado.
+@AndroidEntryPoint
 class NuevaCitaFragment : Fragment() {
 
     // El binding generado conecta Kotlin con el XML; solo se usa mientras existe la vista.
@@ -128,7 +130,7 @@ class NuevaCitaFragment : Fragment() {
             binding.actvRaza.setAdapter(adaptador)
         }
 
-        // Solo el resultado de Room permite anunciar éxito y volver a Home.
+        // Solo el guardado remoto completado permite anunciar éxito y volver a Home.
         citaViewModel.citaGuardada.observe(viewLifecycleOwner) { guardada ->
             if (guardada == true) {
 

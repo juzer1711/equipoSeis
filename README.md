@@ -11,15 +11,15 @@ Continuación académica de DogApp, agenda de citas para mascotas. Esta copia in
 
 ## Estado real de la base
 
-La base conserva Home, alta, detalle y edición de citas del proyecto 1. HU-1 sustituye el ingreso biométrico por login y registro con Firebase Authentication. Las citas todavía utilizan Room; las razas e imágenes se consultan mediante Retrofit y se presentan con Glide. Esta rama no implementa aún su migración a Firestore.
+La base conserva Home, alta, detalle y edición de citas del proyecto 1. HU-1 sustituye el ingreso biométrico por login y registro con Firebase Authentication. Esta rama migra la persistencia de citas a Firestore y conserva Retrofit y Glide para razas e imágenes. El listado de HU-2 y la adaptación de la base compartida están implementados; esto no implica que el PR esté integrado ni que HU-3/HU-4/HU-5 estén completamente validadas.
 
 El responsable reportó compilación y validación funcional del Login. Las pruebas manuales reportadas no equivalen a pruebas instrumentadas ni demuestran que las citas ya se guarden en Firestore.
 
 HU-0.1 está implementada en esta rama: Splash animado local, fondo azul oscuro, texto DogApp y transición a Login tras una espera de cinco segundos. Splash se retira de la pila. Login presenta ahora el formulario de correo y contraseña de HU-1. Este estado no implica que la rama ya esté integrada en `main`.
 
-Hilt y Firebase Authentication están configurados para HU-1: `DogAppApplication` inicializa Hilt y `FirebaseModule` proporciona `FirebaseAuth` a `LoginRepository`. La Activity anfitriona y Login tienen `@AndroidEntryPoint`; `LoginViewModel` usa `@HiltViewModel`. La adaptación de los Repository y ViewModel de citas a Hilt sigue pendiente. Firestore aún no está configurado.
+Hilt, Firebase Authentication y Firestore están configurados. `DogAppApplication` inicializa Hilt; `FirebaseModule` proporciona `FirebaseAuth` y `FirebaseFirestore`. `CitaRepository` recibe ambos servicios por constructor y `CitaViewModel` recibe los Repository. Las pantallas de citas tienen `@AndroidEntryPoint`. `RazaRepository` es inyectable, pero todavía obtiene la API del cliente Retrofit existente; no se presenta como inyección completa del servicio de red.
 
-Las pruebas locales usan JUnit, `core-testing:2.2.0`, `kotlinx-coroutines-test:1.9.0` y `mockito-core:5.20.0`. Se conservan tres casos de Splash y ocho de Login. Los resultados comprobados se distinguen de lo reportado manualmente en sus respectivas secciones.
+Las pruebas locales usan JUnit, `core-testing:2.2.0`, `kotlinx-coroutines-test:1.9.0` y `mockito-core:5.20.0`. Se conservan tres casos de Splash, ocho de Login y cuatro escenarios de la carga de Home. Los resultados comprobados se distinguen de lo reportado manualmente en sus respectivas secciones.
 
 No marcar como terminada una HU del proyecto 2 por reutilizar su pantalla anterior: el almacenamiento y la autenticación deben migrarse y probarse.
 
@@ -38,19 +38,19 @@ La fuente oficial es el PDF `HU_miniproyectoDogApp_Pro2.pdf`; Jira organizará s
 
 La rúbrica exige MVVM con Repository, Dagger Hilt, Firebase Authentication, Firestore y pruebas unitarias con JUnit y Mockito para al menos el 50 % de los métodos del ViewModel. No equivale a cobertura del 50 % de líneas. También exige seguimiento en Jira y participación visible en GitHub.
 
-El PDF pide retirar código que quede sin funcionamiento. La biometría y sus recursos sin uso se retiraron al conectar el nuevo Login. Room se conserva temporalmente mientras las citas no estén migradas; al completar esa migración se retirarán las piezas y dependencias que ya no tengan uso. No se plantea sincronización Room/Firestore ni dos fuentes paralelas de citas.
+El PDF pide retirar código que quede sin funcionamiento. La biometría y sus recursos sin uso se retiraron al conectar el nuevo Login. La persistencia local de citas, sus dependencias y constantes sin consumidores se retiraron en esta rama. No existe migración automática de registros antiguos de Room ni sincronización entre dos fuentes de citas.
 
 ## Arquitectura y reglas compartidas
 
 Se conserva Kotlin, Fragments, XML, Data Binding, Navigation, LiveData y corrutinas. No usar Compose ni añadir capas o dependencias sin justificar y acordar su necesidad.
 
-Flujo objetivo: **Fragment → ViewModel → Repository → Firestore / Firebase Authentication / Retrofit**. La UI observa los resultados mediante LiveData.
+Flujo de acceso a datos: **Fragment → ViewModel → Repository → Firestore / Firebase Authentication / Retrofit**. La UI observa los resultados mediante LiveData.
 
 - Los Fragments presentan datos, reciben eventos, muestran mensajes y navegan. No acceden directamente a Firebase, DAO o Retrofit.
 - Los ViewModel coordinan validación y operaciones. Publican LiveData con MutableLiveData privados y no conservan vistas, bindings o Fragments.
-- Hilt proporciona las dependencias de Login mediante inyección por constructor y proveedores; las citas todavía deben adaptarse. No mezclar esa inyección con la creación manual de los mismos servicios en cada pantalla.
+- Hilt proporciona los servicios Firebase y los Repository de Login y citas mediante proveedores e inyección por constructor. No mezclar esa inyección con la creación manual de los mismos servicios en cada pantalla.
 - Los Repository concentran el acceso a datos. La escritura debe estar completada antes de publicar éxito o navegar; lanzar una petición no equivale a confirmarla.
-- `suspend` permite suspender una función, pero no inicia una corrutina ni cambia de hilo por sí solo. HU-1 espera las operaciones de Firebase con `Task.await()` mediante `kotlinx-coroutines-play-services`; no publica éxito al limitarse a enviar la petición.
+- `suspend` permite suspender una función, pero no inicia una corrutina ni cambia de hilo por sí solo. Login y citas esperan las operaciones de Firebase con `Task.await()` mediante `kotlinx-coroutines-play-services`; no publican éxito al limitarse a enviar la petición.
 - Observar con `viewLifecycleOwner` y liberar el binding en `onDestroyView()`.
 - Reutilizar el modelo y Repository de citas para las cuatro pantallas; no duplicarlos por HU.
 - Mantener textos, colores y catálogos en recursos. Los síntomas siguen siendo un catálogo local.
@@ -65,13 +65,12 @@ Bajo `app/src/main/java/com/example/dogapp/`:
 | Paquete | Responsabilidad |
 | --- | --- |
 | `ui` | Fragments de splash, login, home, nuevacita, detalle y editarcita; Adapter y ViewHolder. |
-| `viewmodel` | Estado y coordinación de pantallas. Splash controla su espera; Login usa Hilt y LiveData para autenticación. Citas conserva la base heredada. |
+| `viewmodel` | Estado y coordinación de pantallas. Splash controla su espera; Login y CitaViewModel usan inyección y LiveData. |
 | `repository` | Acceso a citas, API y autenticación; LoginRepository recibe FirebaseAuth por constructor. |
-| `model` | Cita y respuestas de API; contrato remoto pendiente. |
-| `di` | Proveedores de Hilt; FirebaseModule proporciona FirebaseAuth. |
+| `model` | Cita compartida: id documental String, turno Long y datos de la cita; también respuestas de API. |
+| `di` | Proveedores de Hilt; FirebaseModule proporciona FirebaseAuth y FirebaseFirestore. |
 | `utils` | Constantes realmente compartidas. |
 | `webservice` | Interfaz Retrofit y cliente existente; su creación se adaptará a Hilt. |
-| `data` | DAO y base Room heredados; se retirarán cuando dejen de ser necesarios. |
 
 Los layouts están en `app/src/main/res/layout`; las rutas en `app/src/main/res/navigation/nav_graph.xml`.
 
@@ -92,7 +91,7 @@ Las pruebas unitarias van en `app/src/test/java/com/example/dogapp/`, siguiendo 
 - Se revisaron Fragment, ViewModel, XML, navegación y referencias sin encontrar problemas bloqueantes. Se observó cierta falta de fluidez en el emulador; no se ha establecido su causa ni documentado una comparación con dispositivo físico.
 - Se ejecutó `:app:testDebugUnitTest --tests com.example.dogapp.viewmodel.SplashViewModelTest --offline` con `BUILD SUCCESSFUL`: tres pruebas, cero fallos, cero errores y cero omitidas. Comprueban ausencia de señal antes de cinco segundos, señal al completar el tiempo y consumo sin reiniciar el temporizador.
 - [SplashViewModelTest](app/src/test/java/com/example/dogapp/viewmodel/SplashViewModelTest.kt) utiliza JUnit, `InstantTaskExecutorRule`, `StandardTestDispatcher`, sustitución/restauración de `Dispatchers.Main` y tiempo virtual. Los tests no verifican apariencia ni navegación real; tampoco acreditan por sí solos el mínimo global de pruebas de todos los ViewModel.
-- Splash no utiliza Mockito porque no tiene colaboradores que simular. Login sí lo utiliza para sustituir su Repository; las pruebas de los otros ViewModel siguen pendientes.
+- Splash no utiliza Mockito porque no tiene colaboradores que simular. Login y Home sí sustituyen sus Repository con Mockito; las demás operaciones de citas todavía necesitan pruebas.
 
 ## HU-1 Login y registro implementados
 
@@ -111,13 +110,13 @@ Las pruebas unitarias van en `app/src/test/java/com/example/dogapp/`, siguiendo 
 - Los textos están agrupados en [strings.xml](app/src/main/res/values/strings.xml); valores simples en [colors.xml](app/src/main/res/values/colors.xml) y estados visuales en [res/color](app/src/main/res/color).
 - El botón es naranja siguiendo el criterio escrito, aunque la captura del PDF lo presenta rosado. Regístrate queda debajo de Login, separado por un margen.
 - La limpieza no modifica el perro ni el nombre del launcher: la imagen heredada incluye cuello/pecho y el nombre visible continúa siendo `DogApp`, mientras el criterio escribe `dogApp`. Estas observaciones no se dan por corregidas.
-- Se retiraron dependencia, permiso, textos y animación biométricos sin consumidores. Lottie permanece por Splash; Room, Retrofit y Glide permanecen por las citas.
+- Se retiraron dependencia, permiso, textos y animación biométricos sin consumidores. Lottie permanece por Splash; Retrofit y Glide permanecen por las citas. Room fue retirado con la adaptación de HU-2.
 
 ### Configuración y diferencias con clase
 
 - La app Android registrada en Firebase debe coincidir con `com.example.dogapp`. El archivo de configuración está en `app/google-services.json`; Authentication requiere habilitar el proveedor Correo electrónico/contraseña en la consola.
 - Se utiliza Firebase BoM `34.7.0`: la combinación probada con BoM `35.2.0` seleccionaba Firebase Auth con metadatos Kotlin incompatibles con el compilador del proyecto.
-- Hilt `2.59.2` se procesa mediante KSP, ya usado por Room. El ejemplo del profesor usa kapt para Hilt; no se copian sus versiones antiguas.
+- Hilt `2.59.2` se procesa mediante KSP; su complemento se conserva aunque Room ya no se utiliza. El ejemplo del profesor usa kapt para Hilt; no se copian sus versiones antiguas.
 - La inyección por constructor, proveedores, ViewModel y LiveData siguen los patrones observados en clase. El ejemplo Firebase usa callbacks; `Task.await()` es una adaptación del equipo para esperar realmente el resultado en una función suspendida. No es código literal del profesor.
 - Dependencias agrupadas por responsabilidad en el catálogo y el módulo; pruebas locales separadas de pruebas instrumentadas. No añadir capas o actualizar versiones como parte de una limpieza.
 
@@ -130,6 +129,60 @@ Las pruebas unitarias van en `app/src/test/java/com/example/dogapp/`, siguiendo 
 - Se ejercitan directamente dos de los cuatro métodos públicos de LoginViewModel (`iniciarSesion` y `registrarUsuario`); `consumirError` y `consumirIngreso` no tienen pruebas directas. Este inventario equivale al 50 % de esos cuatro métodos, no a cobertura medida de líneas ni al cumplimiento global de todos los ViewModel.
 - Mockito `5.20.0` reemplaza `5.14.2` por la incompatibilidad de su Byte Buddy anterior con Java 25. La advertencia de carga dinámica del agente no es un test fallido; configurar el agente explícitamente queda como ajuste separado, no se cambia aquí.
 - Antes de dar por cerrada la validación manual, comprobar login válido e inválido, registro nuevo y duplicado, límites de entrada, campos sin llenar y comportamiento de Atrás.
+
+## HU-2 Home y base compartida de Firestore
+
+### Flujo y criterios
+
+- [HomeFragment](app/src/main/java/com/example/dogapp/ui/home/HomeFragment.kt) conserva Data Binding, observa LiveData con `viewLifecycleOwner`, libera el binding y solicita `cargarCitas()` en `onStart()`. Al volver de otra pantalla se consulta nuevamente; no hay escucha en tiempo real.
+- [CitaViewModel](app/src/main/java/com/example/dogapp/viewmodel/CitaViewModel.kt) bloquea cargas simultáneas, publica lista/carga/error y libera la carga en `finally`. Un fallo no se convierte en lista vacía; la cancelación se propaga.
+- [CitaRepository](app/src/main/java/com/example/dogapp/repository/CitaRepository.kt) consulta la subcolección del usuario autenticado, ordena por `turno`, solicita `Source.SERVER` y espera con `await()`. Sin sesión comunica error. La lectura actual no utiliza la caché como alternativa al servidor.
+- [fragment_home.xml](app/src/main/res/layout/fragment_home.xml) conserva fondo blanco, encabezado oscuro con curva inferior izquierda, título y marca. [item_cita.xml](app/src/main/res/layout/item_cita.xml) presenta tarjetas elevadas con imagen circular, nombre, síntoma y turno; Glide usa la URL almacenada.
+- El FAB rosado abre Nueva Cita. Seleccionar una tarjeta envía el ID documental String al Detalle. Login se retira de la pila al autenticar, conservando la salida al escritorio con Atrás desde Home.
+- Carga, vacío, error y reintento son mejoras del equipo, no criterios adicionales atribuidos al profesor. Los cuatro tests de carga no verifican el aspecto visual ni la navegación real.
+
+### Contrato remoto implementado
+
+Rutas:
+- Citas: `usuarios/{uid}/citas/{citaId}`.
+- Contador: `usuarios/{uid}/contadores/citas`, con `ultimoTurno` entero.
+
+El UID procede de Firebase Authentication, no del correo ni de un campo editable. La colección de citas no está en la raíz. Registrar una cuenta no crea citas ni migra los registros locales del proyecto anterior.
+
+| Dato | Representación |
+| --- | --- |
+| `id` | String recuperado del ID documental; no se duplica como campo persistido. |
+| `turno` | Long positivo almacenado como número entero. |
+| Datos | Strings: nombreMascota, raza, nombrePropietario, telefono, sintoma, imagenUrl. |
+
+`orderBy("turno")` excluye documentos que no tengan ese campo; un turno inválido o un documento incompatible puede hacer fallar la conversión del listado. Para una prueba manual, usar el UID de la sesión, tipos correctos y una URL real de imagen. Si se insertan registros manuales y después se crea desde la app, mantener `ultimoTurno` en el mayor turno asignado para no introducir duplicados.
+
+Firmas compartidas de `CitaRepository`:
+- `suspend fun obtenerCitas(): List<Cita>`
+- `suspend fun obtenerCitaPorId(citaId: String): Cita?`
+- `suspend fun insertarCita(cita: Cita): Cita`
+- `suspend fun actualizarCita(cita: Cita)`
+- `suspend fun eliminarCita(citaId: String)`
+
+La creación asigna ID automático y turno mediante una transacción que escribe cita y contador juntos. Editar usa `update`, conserva ID/turno/síntoma y no crea silenciosamente un documento inexistente. El borrado no disminuye el contador. Todas las escrituras se esperan antes de publicar éxito.
+
+Estas piezas adelantan la base compartida para HU-3/HU-4/HU-5; no equivalen a la validación completa de esas historias. Sus responsables deben reutilizarlas y completar sus pruebas.
+
+### Relación con el curso y pruebas
+
+La separación ViewModel/Repository, LiveData y corrutinas se observa en clase 8; Hilt por constructor y proveedores en clase 11. El ejemplo Firebase consulta con `collection().get()`, pero desde el Fragment: DogApp conserva esa operación en Repository conforme al acuerdo MVVM. `await()`, rutas por usuario, transacción de turnos y recarga en `onStart()` son adaptaciones del equipo, no nombres o mecanismos exigidos literalmente en el ejemplo.
+
+[CitaViewModelTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelTest.kt) prueba cuatro escenarios de `cargarCitas()`: lista con datos, lista vacía, error y bloqueo de consultas simultáneas. Usa Application y Repository simulados; no accede a Firebase, API ni dispositivo. Se retiraron logs de diagnóstico de Login y de la consulta Home que impedían ejercitar los errores en JVM; no se deshabilitan globalmente las comprobaciones de Android.
+
+Los cuatro escenarios ejercitan un método de CitaViewModel, no cuatro. Las otras operaciones todavía necesitan pruebas para completar la rúbrica del proyecto; no se declara cobertura global del 50 % como cumplida.
+
+### Validación y pendientes
+
+- El responsable reportó compilación y los cuatro tests de Home aprobados. El 13 de diciembre de 2026 se ejecutó `gradlew.bat assembleDebug :app:testDebugUnitTest --offline` con `BUILD SUCCESSFUL`. Los reportes XML confirman 4 tests de Home, 8 de Login, 3 de Splash y 1 de plantilla: 16 aprobados, cero fallos, cero errores y cero omitidos. La prueba de plantilla no acredita comportamiento de HU-2. No se ejecutaron pruebas instrumentadas ni operaciones reales en Firestore durante esta revisión.
+- El autor del PR reportó lista vacía y creación desde el formulario seguida de aparición en Home. Es evidencia manual reportada, no una prueba ejecutada por esta revisión.
+- Pendiente de comprobar manualmente: cita real con imagen y turno, selección del documento correcto, Atrás desde Home, recarga tras crear/editar/eliminar, persistencia al reabrir y aislamiento entre dos cuentas.
+- No se inspeccionaron las reglas desplegadas de Firestore. Deben limitar el acceso a la ruta del UID autenticado e incluir los permisos requeridos por la transacción del contador; no abrir la base globalmente para hacer una prueba.
+- No se añadieron Flow, escucha en tiempo real, capas nuevas ni dependencias adicionales para estos ajustes.
 
 ## Evidencia del código de clase
 
@@ -145,17 +198,17 @@ Los siguientes archivos pertenecen a proyectos de referencia externos a este rep
 
 En los archivos de clase abreviados con `...`, el prefijo es `app/src/main/java/com/example/clase8/` para el proyecto Hilt y `app/src/main/java/com/appmovil/loginfirestore/` para Firebase.
 
-## Decisiones necesarias antes de fijar el contrato remoto
+## Decisiones compartidas y pendientes de integración
 
-1. **Identidad y turno:** el PDF conserva la referencia a un ID autogenerado de Room, pero exige Firestore. Confirmar con el profesor cómo representar turno e identificador; no asumir que son el mismo campo.
-2. **Propiedad:** el equipo acordó que cada usuario administra sus propias citas. Ratificar las rutas y reglas de acceso propuestas en el contrato antes de implementarlas.
-3. **Navegación:** actualmente se usa `citaId: Int`. Acordar el tipo remoto y actualizar todos los emisores/receptores juntos si cambia.
+1. **Identidad y turno:** se adopta Firestore, conforme al criterio 6 de HU-2 y la rúbrica; la mención de Room del criterio 3 se considera heredada. El equipo separa ID documental y turno consecutivo por usuario; esta adaptación no es una exigencia literal del PDF.
+2. **Propiedad:** la ruta implementada es `usuarios/{uid}/citas/{citaId}`, usando la sesión autenticada. Comprobar las reglas desplegadas y el aislamiento entre cuentas: elegir una ruta por UID desde Android no basta para autorizar el acceso.
+3. **Navegación:** `citaId` es String en grafo, callbacks, Home, Detalle y Edición. No volver a introducir Int ni utilizar turno o posición de tarjeta como identidad.
 4. **Sesión:** confirmar el comportamiento al reabrir tras Splash; no copiar automáticamente el salto por sesión persistida del ejemplo.
-5. **Resultados:** HU-1 utiliza funciones suspendidas con `await()`, errores y operación en curso. Acordar las firmas compartidas de citas y el mecanismo asíncrono antes de migrarlas. El contrato detallado se mantendrá en el documento compartido, sin definiciones contradictorias.
+5. **Resultados:** Login y citas utilizan funciones suspendidas con `await()`, errores y operación en curso. Reutilizar las firmas implementadas del Repository de citas. El contrato detallado se mantendrá en el documento compartido, sin definiciones contradictorias.
 6. **Imágenes:** el PDF menciona un endpoint aleatorio global y exige imagen de la raza elegida. Mantener esta discrepancia visible hasta confirmar la interpretación; no modificar rutas unilateralmente.
 7. **Pruebas:** inventariar métodos de cada ViewModel y acordar el cálculo del mínimo. Como objetivo del equipo, cubrir al menos la mitad en cada ViewModel y verificar éxito y errores de las operaciones principales.
 
-Hasta cerrar estos puntos, el modelo local heredado no constituye el contrato definitivo de Firestore. No crear entidades, colecciones o firmas distintas por integrante.
+La base remota está implementada en esta rama. Sus responsables deben revisar los puntos pendientes y completar la integración y las pruebas de cada HU, sin crear modelos, colecciones o Repository paralelos.
 
 ## Orden de preparación y contribución
 
@@ -179,5 +232,6 @@ Abrir esta carpeta como proyecto existente en Android Studio y sincronizar Gradl
 - Pruebas locales: `gradlew.bat testDebugUnitTest`.
 - Solo Splash: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.SplashViewModelTest`.
 - Solo Login: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.LoginViewModelTest`.
+- Solo Home: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelTest`.
 
-La app inicia en Splash y abre el Login con Firebase Authentication; las citas siguen usando Room. Login y registro requieren conexión para completar la autenticación remota. Crear una cita requiere Internet para catálogo e imagen; Splash utiliza recursos locales. Tener HU-1 conectada no implica que las citas pertenezcan ya a cada usuario: su aislamiento y almacenamiento remoto dependen de la migración a Firestore y sus reglas de acceso.
+La app inicia en Splash y abre Login con Firebase Authentication. Las citas utilizan Firestore bajo el UID de la sesión. Login/registro, consultas de servidor y transacciones requieren conexión; crear también consulta catálogo e imagen. Splash utiliza recursos locales. Las reglas remotas de acceso deben verificarse por separado: esta revisión del código no demuestra su configuración.

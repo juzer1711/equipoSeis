@@ -12,8 +12,10 @@ import com.example.dogapp.ui.adapter.CitaAdapter
 import androidx.fragment.app.viewModels
 import com.example.dogapp.viewmodel.CitaViewModel
 import androidx.core.view.isVisible
+import dagger.hilt.android.AndroidEntryPoint
 
 // HU-2: presenta citas y recibe las acciones para abrir HU-3 o HU-4.
+@AndroidEntryPoint
 class HomeFragment : Fragment() {
 
     // El binding generado conecta Kotlin con el XML; solo se usa mientras existe la vista.
@@ -44,7 +46,7 @@ class HomeFragment : Fragment() {
 
         val citaAdapter = CitaAdapter { citaId ->
             val argumentos = Bundle().apply {
-                putInt("citaId", citaId)
+                putString("citaId", citaId)
             }
 
             findNavController().navigate(
