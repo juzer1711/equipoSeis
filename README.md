@@ -184,6 +184,138 @@ Los cuatro escenarios ejercitan un método de CitaViewModel, no cuatro. Las otra
 - No se inspeccionaron las reglas desplegadas de Firestore. Deben limitar el acceso a la ruta del UID autenticado e incluir los permisos requeridos por la transacción del contador; no abrir la base globalmente para hacer una prueba.
 - No se añadieron Flow, escucha en tiempo real, capas nuevas ni dependencias adicionales para estos ajustes.
 
+
+## HU-3 Nueva Cita implementada
+
+### Flujo y responsabilidades
+
+- [NuevaCitaFragment](app/src/main/java/com/example/dogapp/ui/nuevacita/NuevaCitaFragment.kt) conserva Data Binding, obtiene el ViewModel mediante `by viewModels()`, observa LiveData con `viewLifecycleOwner` y libera el binding en `onDestroyView()`.
+- [CitaViewModel](app/src/main/java/com/example/dogapp/viewmodel/CitaViewModel.kt) coordina la carga de razas, validación del formulario, obtención de la imagen y almacenamiento de la cita mediante corrutinas.
+- [RazaAdapter](app/src/main/java/com/example/dogapp/ui/adapter/RazaAdapter.kt) filtra el catálogo por las letras iniciales de cada raza, sin distinguir mayúsculas y minúsculas. Las sugerencias aparecen desde dos caracteres.
+- [RazaRepository](app/src/main/java/com/example/dogapp/repository/RazaRepository.kt) reutiliza Retrofit para consultar el catálogo y obtener imágenes de razas y subrazas.
+- [CitaRepository](app/src/main/java/com/example/dogapp/repository/CitaRepository.kt) reutiliza la infraestructura compartida de Firebase Authentication y Firestore. La creación asigna un ID documental y un turno mediante una transacción.
+- El Fragment muestra el resultado de la operación y regresa a Home después de confirmar el almacenamiento exitoso.
+
+### Interfaz y criterios de aceptación
+
+| Criterio | Implementación | Validación manual |
+| --- | --- | --- |
+| C1 | Toolbar oscura, título centrado y navegación hacia Home. | Aprobado |
+| C2 | Nombre de la mascota con máximo 15 caracteres. | Aprobado |
+| C3 | Autocompletado de razas por prefijo desde dos caracteres. | Aprobado |
+| C4 | Nombre del propietario con máximo 30 caracteres. | Aprobado |
+| C5 | Teléfono exclusivamente numérico, máximo 10 dígitos. | Aprobado |
+| C6 | Selector local con las seis opciones de síntomas. | Aprobado |
+| C7 | Botón deshabilitado mientras falte un campo obligatorio. | Aprobado |
+| C8 | Mensaje "Selecciona un síntoma" cuando no se selecciona uno. | Aprobado |
+| C9 | Botón habilitado con texto blanco en negrita. | Aprobado |
+| C10 | Creación en Firestore y visualización de la cita en Home. | Aprobado |
+
+La interfaz conserva los recursos y el diseño heredados del proyecto anterior. Se reforzaron las validaciones del ViewModel y se corrigió el comportamiento del autocompletado sin añadir dependencias.
+
+### Validaciones y manejo de errores
+
+- Nombre de la mascota obligatorio y máximo 15 caracteres.
+- Nombre del propietario obligatorio y máximo 30 caracteres.
+- Teléfono obligatorio, exclusivamente numérico y máximo 10 dígitos.
+- Síntoma obligatorio antes de guardar.
+- Raza perteneciente al catálogo obtenido desde la API.
+- Imagen válida antes de realizar la escritura.
+- Bloqueo de solicitudes simultáneas mediante el estado de guardado.
+- Manejo de errores de catálogo, imagen y almacenamiento mediante LiveData.
+
+Las restricciones adicionales del ViewModel complementan las validaciones de la interfaz. No se modificaron las operaciones correspondientes a Detalle y Edición.
+
+### API de razas e imágenes
+
+Se conserva el cliente Retrofit compartido y la conversión de respuestas JSON mediante Gson.
+
+URL base: `https://dog.ceo/`.
+
+| Operación | Endpoint |
+| --- | --- |
+| Catálogo de razas | `api/breeds/list/all` |
+| Imagen por raza | `api/breed/{raza}/images/random` |
+| Imagen por subraza | `api/breed/{raza}/{subraza}/images/random` |
+
+Se mantienen los endpoints específicos por raza y subraza para obtener imágenes correspondientes a la selección del usuario. Esta decisión conserva la implementación compartida y atiende el resultado funcional esperado; permanece visible la discrepancia con el endpoint global mencionado en el PDF.
+
+### Integración con Firebase Firestore
+
+Se reutiliza el contrato remoto establecido durante HU-2:
+
+- Citas: `usuarios/{uid}/citas/{citaId}`.
+- Contador: `usuarios/{uid}/contadores/citas`.
+
+Cada cita almacena nombreMascota, raza, nombrePropietario, telefono, sintoma, imagenUrl y turno.
+
+La transacción permite almacenar la cita y actualizar el contador conjuntamente. El ID documental se recupera desde Firestore y no se duplica como atributo.
+
+No se añadieron colecciones, modelos, Repository ni configuraciones de Firebase paralelas.
+
+### Pruebas unitarias
+
+[NuevaCitaViewModelTest](app/src/test/java/com/example/dogapp/viewmodel/NuevaCitaViewModelTest.kt) contiene 14 pruebas unitarias implementadas con JUnit, Mockito, InstantTaskExecutorRule y kotlinx-coroutines-test.
+
+| Escenario | Resultado |
+| --- | --- |
+| Carga exitosa del catálogo | Aprobado |
+| Error al cargar las razas | Aprobado |
+| Nombre de mascota vacío | Aprobado |
+| Nombre de mascota superior a 15 caracteres | Aprobado |
+| Nombre del propietario inválido | Aprobado |
+| Teléfono inválido | Aprobado |
+| Síntoma sin seleccionar | Aprobado |
+| Catálogo no disponible | Aprobado |
+| Raza inválida | Aprobado |
+| Creación exitosa con imagen | Aprobado |
+| Error al obtener la imagen | Aprobado |
+| URL de imagen vacía | Aprobado |
+| Error de almacenamiento | Aprobado |
+| Bloqueo de solicitudes simultáneas | Aprobado |
+
+Las pruebas utilizan Repository simulados y no requieren Firebase real, conexión a Internet ni emulador. Se simulan las llamadas a Android Log dentro de la clase de pruebas, sin desactivar globalmente las comprobaciones de Android.
+
+Los escenarios ejercitan directamente `cargarRazas()` y `guardarCita()`. La cantidad de pruebas no equivale al porcentaje de métodos cubiertos ni a una medición de cobertura de líneas.
+
+### Resultados de validación
+
+Se ejecutaron los siguientes comandos:
+
+- `gradlew.bat :app:assembleDebug --no-configuration-cache`
+- `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.NuevaCitaViewModelTest --no-configuration-cache`
+- `gradlew.bat :app:testDebugUnitTest --no-configuration-cache`
+- `gradlew.bat :app:installDebug --no-configuration-cache`
+
+Resultados reportados:
+
+| Clase de prueba | Aprobadas |
+| --- | --- |
+| ExampleUnitTest | 1/1 |
+| SplashViewModelTest | 3/3 |
+| LoginViewModelTest | 8/8 |
+| CitaViewModelTest | 4/4 |
+| NuevaCitaViewModelTest | 14/14 |
+| Total | 30/30 |
+
+Los reportes XML confirman cero fallos, cero errores y cero pruebas omitidas.
+
+El responsable reportó la instalación exitosa en el emulador Pixel 8 y la aprobación manual de los diez criterios de aceptación. También verificó directamente en Firebase Console el documento creado, sus siete atributos y el contador de turnos.
+
+Se comprobó manualmente el regreso a Home, la imagen correspondiente a la raza, la ausencia de duplicados durante la prueba y la persistencia después de reabrir la aplicación.
+
+Estas comprobaciones manuales no equivalen a pruebas instrumentadas. No se declara cobertura global del 50 % de los ViewModel ni se certifican las reglas remotas de seguridad de Firestore.
+
+### Alcance de la contribución
+
+La contribución se concentra en HU-3 Nueva Cita, reutilizando la arquitectura MVVM, Repository, Hilt, Retrofit y Firebase establecida por el equipo.
+
+No se modificaron las versiones de dependencias, la configuración de Firebase ni las operaciones de HU-4 y HU-5. La validación de esas historias corresponde a sus responsables.
+
+La integración en main queda sujeta a la revisión y aprobación del Pull Request.
+
+
+
 ## Evidencia del código de clase
 
 Los siguientes archivos pertenecen a proyectos de referencia externos a este repositorio:
