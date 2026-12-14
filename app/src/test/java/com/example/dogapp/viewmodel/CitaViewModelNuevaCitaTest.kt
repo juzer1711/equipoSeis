@@ -29,7 +29,7 @@ import org.mockito.Mockito.mockStatic
 
 // HU-3: pruebas unitarias de creación de citas.
 @OptIn(ExperimentalCoroutinesApi::class)
-class NuevaCitaViewModelTest {
+class CitaViewModelNuevaCitaTest {
 
     @get:Rule
     val reglaLiveData = InstantTaskExecutorRule()

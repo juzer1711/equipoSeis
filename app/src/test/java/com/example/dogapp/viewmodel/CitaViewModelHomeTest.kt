@@ -27,7 +27,7 @@ import org.mockito.Mockito.`when`
 
 // HU-2: cuatro escenarios de cargarCitas; Repository simulado, sin Firestore ni Android real.
 @OptIn(ExperimentalCoroutinesApi::class)
-class CitaViewModelTest {
+class CitaViewModelHomeTest {
 
     @get:Rule
     val reglaLiveData = InstantTaskExecutorRule()
