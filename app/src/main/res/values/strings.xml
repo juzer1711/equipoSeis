@@ -49,6 +49,7 @@
     <string name="error_raza_invalida">Selecciona una raza válida de las sugerencias</string>
     <string name="error_obtener_imagen">No se pudo obtener la imagen. Intenta guardar nuevamente</string>
     <string name="error_guardar_cita">No se pudo guardar la cita</string>
+    <string name="error_campos_nueva_cita">Revisa los campos: mascota hasta 15 caracteres, propietario hasta 30 y teléfono de hasta 10 dígitos.</string>
 
     <!-- HU 4: Detalle de Cita -->
     <string name="titulo_detalle_cita">Detalle de la Cita</string>

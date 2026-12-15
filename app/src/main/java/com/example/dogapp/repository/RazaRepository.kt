@@ -1,17 +1,19 @@
 
 package com.example.dogapp.repository
 
-import com.example.dogapp.webservice.RetrofitClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import com.example.dogapp.webservice.DogApiService
 
 // HU-3/HU-5: consulta y transforma respuestas remotas; no conoce vistas ni navegación.
-class RazaRepository @Inject constructor() {
+class RazaRepository @Inject constructor(
+    private val api: DogApiService
+) {
 
     suspend fun obtenerRazas(): List<String> {
         return withContext(Dispatchers.IO) {
-            val respuesta = RetrofitClient.api.obtenerRazas()
+            val respuesta = api.obtenerRazas()
 
             if (respuesta.status != "success") {
                 throw IllegalStateException(
@@ -44,11 +46,11 @@ class RazaRepository @Inject constructor() {
 
             // Selecciona el endpoint de raza o subraza según la opción del catálogo.
             val respuesta = when (partesRaza.size) {
-                1 -> RetrofitClient.api.obtenerImagenRaza(
+                1 -> api.obtenerImagenRaza(
                     partesRaza[0]
                 )
 
-                2 -> RetrofitClient.api.obtenerImagenSubraza(
+                2 -> api.obtenerImagenSubraza(
                     partesRaza[0],
                     partesRaza[1]
                 )

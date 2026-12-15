@@ -17,6 +17,7 @@ import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.CitaViewModel
 import com.example.dogapp.R
 import dagger.hilt.android.AndroidEntryPoint
+import com.example.dogapp.ui.adapter.RazaAdapter
 
 // HU-3: recoge campos y observa resultados; el ViewModel coordina API y guardado.
 @AndroidEntryPoint
@@ -121,9 +122,8 @@ class NuevaCitaFragment : Fragment() {
             validarCampos()
         }
         citaViewModel.razas.observe(viewLifecycleOwner) { razas ->
-            val adaptador = ArrayAdapter(
+            val adaptador = RazaAdapter(
                 requireContext(),
-                android.R.layout.simple_dropdown_item_1line,
                 razas
             )
 

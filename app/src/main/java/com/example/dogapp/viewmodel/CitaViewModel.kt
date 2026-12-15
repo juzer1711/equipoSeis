@@ -139,6 +139,27 @@ class CitaViewModel @Inject constructor(
 
         if (_guardando.value == true) return
 
+        // HU-3: valida los datos antes de consultar la API o guardar.
+        if (
+            cita.nombreMascota.isBlank() ||
+            cita.nombreMascota.length > 15 ||
+            cita.nombrePropietario.isBlank() ||
+            cita.nombrePropietario.length > 30 ||
+            cita.telefono.isBlank() ||
+            cita.telefono.length > 10 ||
+            cita.telefono.any { it !in '0'..'9' }
+        ) {
+            _errorNuevaCita.value = getApplication<Application>()
+                .getString(R.string.error_campos_nueva_cita)
+            return
+        }
+
+        if (cita.sintoma.isBlank()) {
+            _errorNuevaCita.value = getApplication<Application>()
+                .getString(R.string.selecciona_sintoma)
+            return
+        }
+
         val razasDisponibles = _razas.value
 
         if (razasDisponibles.isNullOrEmpty()) {
