@@ -6,7 +6,7 @@ Continuación académica de DogApp, agenda de citas para mascotas. Esta copia in
 - Proyecto Firebase creado por el equipo: `dogapppro2-equipo-seis`.
 - Aplicación Android actual: `com.example.dogapp` (namespace y applicationId).
 - Nombre interno del proyecto Gradle: `DogApp`.
-- Jira del proyecto 2: pendiente de crear y enlazar.
+- Jira del proyecto 2: (https://correounivalle-team-c1om7tv1.atlassian.net/jira/software/projects/DOG2/boards/38?filter=&groupBy=none&atlOrigin=eyJpIjoiZDkwMGE4OTMwMzQzNDZiM2JlOTFkMzM5ZThiMDExYWIiLCJwIjoiaiJ9)
 - [Contrato de arquitectura e integración compartido](https://docs.google.com/document/d/1QJlRDIR8ad4fLAtUSY5d1xMsQwWs-zOt/edit?usp=sharing&ouid=116126031491031244498&rtpof=true&sd=true): fuente de las firmas y acuerdos detallados. Consultar su estado de aprobación; las propuestas pendientes no representan código ya implementado.
 
 ## Estado real de la base
