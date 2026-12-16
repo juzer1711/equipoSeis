@@ -2,7 +2,6 @@ package com.example.dogapp.ui.detalle
 
 import android.app.AlertDialog
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,9 +15,6 @@ import com.example.dogapp.databinding.FragmentDetalleBinding
 import com.example.dogapp.model.Cita
 import com.example.dogapp.viewmodel.CitaViewModel
 import dagger.hilt.android.AndroidEntryPoint
-
-private const val ARG_PARAM1 = "param1"
-private const val ARG_PARAM2 = "param2"
 
 // HU-4: presenta una cita, solicita su borrado y abre HU-5 por ID.
 @AndroidEntryPoint
@@ -104,19 +100,28 @@ class DetalleFragment : Fragment() {
                 findNavController().navigateUp()
             }
         }
+        citaViewModel.errorDetalle.observe(viewLifecycleOwner) { error ->
+            if (!error.isNullOrBlank()) {
+                citaViewModel.consumirErrorDetalle()
+                Toast.makeText(
+                    requireContext(),
+                    error,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
     private fun mostrarDetalleCita(cita: Cita) {
-
         // Todos los campos y la imagen pertenecen al registro consultado por ID.
         binding.tvTituloDetalle.text = cita.nombreMascota
-
         binding.tvTurnoDetalle.text = getString(R.string.label_turno_simple, cita.turno)
         binding.tvRazaDetalle.text = cita.raza
         binding.tvSintomaDetalle.text = cita.sintoma
-        binding.tvNombrePropietarioDetalle.text = getString(R.string.label_propietario_fmt, cita.nombrePropietario)
-        binding.tvTelefonoDetalle.text = getString(R.string.label_telefono_fmt, cita.telefono)
-
+        binding.tvNombrePropietarioDetalle.text =
+            getString(R.string.label_propietario_fmt, cita.nombrePropietario)
+        binding.tvTelefonoDetalle.text =
+            getString(R.string.label_telefono_fmt, cita.telefono)
 
         Glide.with(this)
             .load(cita.imagenUrl)
@@ -131,12 +136,11 @@ class DetalleFragment : Fragment() {
             .setTitle(R.string.dialog_eliminar_titulo)
             .setMessage(R.string.dialog_eliminar_mensaje)
             .setPositiveButton(R.string.dialog_eliminar_confirmar) { _, _ ->
-                citaViewModel.eliminarCita(cita)
+                citaViewModel.eliminarCita(cita.id)
             }
             .setNegativeButton(R.string.dialog_eliminar_cancelar, null)
             .show()
     }
-
     // El Fragment puede seguir en la pila sin su vista; libera el binding para no retenerla.
     override fun onDestroyView() {
         super.onDestroyView()

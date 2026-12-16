@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.core.widget.doOnTextChanged
 import com.example.dogapp.R
 import dagger.hilt.android.AndroidEntryPoint
+import com.example.dogapp.ui.adapter.RazaAdapter
 
 // HU-5: presenta el borrador; el ViewModel valida y actualiza el registro original.
 @AndroidEntryPoint
@@ -81,9 +82,8 @@ class EditarCitaFragment : Fragment() {
         }
 
         citaViewModel.razas.observe(viewLifecycleOwner) { razas ->
-            val adaptador = ArrayAdapter(
+            val adaptador = RazaAdapter(
                 requireContext(),
-                android.R.layout.simple_dropdown_item_1line,
                 razas
             )
             binding.actvRaza.setAdapter(adaptador)

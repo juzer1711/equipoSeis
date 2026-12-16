@@ -57,9 +57,12 @@ class CitaViewModel @Inject constructor(
     private val _citaSeleccionada = MutableLiveData<Cita?>()
     val citaSeleccionada: LiveData<Cita?> = _citaSeleccionada
 
-    // HU-4: resultado del borrado.
+    // HU-4: resultado y error de detalle/borrado.
     private val _citaEliminada = MutableLiveData<Boolean>()
     val citaEliminada: LiveData<Boolean> = _citaEliminada
+
+    private val _errorDetalle = MutableLiveData<String?>(null)
+    val errorDetalle: LiveData<String?> = _errorDetalle
 
     // HU-5: resultado de edición.
     private val _citaActualizada = MutableLiveData(false)
@@ -69,7 +72,14 @@ class CitaViewModel @Inject constructor(
     val errorEditarCita: LiveData<String?> = _errorEditarCita
 
     // HU-4/HU-5: espera el resultado del Repository y lo publica para detalle/edición.
-    fun cargarCitaPorId(citaId: String){
+    fun cargarCitaPorId(citaId: String) {
+        if (citaId.isBlank()) {
+            _citaSeleccionada.value = null
+            return
+        }
+
+        _errorDetalle.value = null
+
         viewModelScope.launch {
             try {
                 _citaSeleccionada.value = citaRepository.obtenerCitaPorId(citaId)
@@ -78,21 +88,32 @@ class CitaViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Log.e("CitaViewModel", "Error al cargar el detalle de la cita", e)
+                _errorDetalle.value = getApplication<Application>()
+                    .getString(R.string.error_cargar_detalle)
             }
         }
     }
 
     // HU-4: publica éxito después de completar el borrado remoto, no al pulsar el botón.
-    fun eliminarCita(cita: Cita) {
+    fun eliminarCita(citaId: String) {
+        if (citaId.isBlank()) {
+            _citaEliminada.value = false
+            return
+        }
+
+        _errorDetalle.value = null
+
         viewModelScope.launch {
             try {
-                citaRepository.eliminarCita(cita.id)
+                citaRepository.eliminarCita(citaId)
                 _citaEliminada.value = true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("CitaViewModel", "Error al eliminar la cita", e)
                 _citaEliminada.value = false
+                _errorDetalle.value = getApplication<Application>()
+                    .getString(R.string.error_eliminar_cita)
             }
         }
     }
@@ -238,6 +259,9 @@ class CitaViewModel @Inject constructor(
     // Limpia el resultado atendido para no repetir Toast y navegación.
     fun consumirCitaEliminada() {
         _citaEliminada.value = false
+    }
+    fun consumirErrorDetalle() {
+        _errorDetalle.value = null
     }
 
     fun consumirCitaSeleccionada() {

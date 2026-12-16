@@ -1,6 +1,7 @@
 package com.example.dogapp.viewmodel
 
 import android.app.Application
+import android.util.Log
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.example.dogapp.R
 import com.example.dogapp.model.Cita
@@ -19,13 +20,13 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
-import android.util.Log
-import org.mockito.MockedStatic
-import org.mockito.Mockito.mockStatic
 
 // HU-3: pruebas unitarias de creación de citas.
 @OptIn(ExperimentalCoroutinesApi::class)
