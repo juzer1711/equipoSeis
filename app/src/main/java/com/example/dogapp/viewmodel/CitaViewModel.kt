@@ -71,23 +71,32 @@ class CitaViewModel @Inject constructor(
     private val _errorEditarCita = MutableLiveData<String?>(null)
     val errorEditarCita: LiveData<String?> = _errorEditarCita
 
-    // HU-4/HU-5: espera el resultado del Repository y lo publica para detalle/edición.
+    // HU-4/HU-5: consulta por ID y comunica ausencia o fallo de lectura.
     fun cargarCitaPorId(citaId: String) {
+        _errorDetalle.value = null
+        _citaSeleccionada.value = null
+
         if (citaId.isBlank()) {
-            _citaSeleccionada.value = null
+            _errorDetalle.value = getApplication<Application>()
+                .getString(R.string.error_cita_no_disponible)
             return
         }
 
-        _errorDetalle.value = null
-
         viewModelScope.launch {
             try {
-                _citaSeleccionada.value = citaRepository.obtenerCitaPorId(citaId)
+                val cita = citaRepository.obtenerCitaPorId(citaId)
+
+                _citaSeleccionada.value = cita
+
+                if (cita == null) {
+                    _errorDetalle.value = getApplication<Application>()
+                        .getString(R.string.error_cita_no_disponible)
+                }
             } catch (e: CancellationException) {
-                // La cancelación pertenece al ciclo de vida; no se convierte en un error de datos.
                 throw e
             } catch (e: Exception) {
                 Log.e("CitaViewModel", "Error al cargar el detalle de la cita", e)
+
                 _errorDetalle.value = getApplication<Application>()
                     .getString(R.string.error_cargar_detalle)
             }

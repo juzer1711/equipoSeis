@@ -100,7 +100,12 @@ class CitaViewModelDetalleTest {
     }
 
     @Test
-    fun cargarCitaPorIdInexistentePublicaNull() = runTest {
+    fun cargarCitaPorIdInexistentePublicaMensaje() = runTest {
+        val mensaje = "Cita no disponible"
+
+        `when`(application.getString(R.string.error_cita_no_disponible))
+            .thenReturn(mensaje)
+
         `when`(citaRepository.obtenerCitaPorId("inexistente"))
             .thenReturn(null)
 
@@ -108,16 +113,23 @@ class CitaViewModelDetalleTest {
         runCurrent()
 
         assertNull(viewModel.citaSeleccionada.value)
-        assertNull(viewModel.errorDetalle.value)
+        assertEquals(mensaje, viewModel.errorDetalle.value)
         verify(citaRepository).obtenerCitaPorId("inexistente")
+        verifyNoInteractions(razaRepository)
     }
 
     @Test
-    fun cargarCitaPorIdEnBlancoNoLlamaAlRepository() = runTest {
-        viewModel.cargarCitaPorId("   ")
+    fun cargarCitaPorIdEnBlancoPublicaMensajeSinConsultar() = runTest {
+        val mensaje = "Cita no disponible"
+
+        `when`(application.getString(R.string.error_cita_no_disponible))
+            .thenReturn(mensaje)
+
+        viewModel.cargarCitaPorId("  ")
         runCurrent()
 
         assertNull(viewModel.citaSeleccionada.value)
+        assertEquals(mensaje, viewModel.errorDetalle.value)
         verifyNoInteractions(citaRepository)
         verifyNoInteractions(razaRepository)
     }

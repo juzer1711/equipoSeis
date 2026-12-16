@@ -41,6 +41,9 @@ class DetalleFragment : Fragment() {
         // Obtener el ID enviado desde HomeFragment
         val citaId = arguments?.getString("citaId")
 
+        binding.btnEditarCita.isEnabled = false
+        binding.btnEliminarCita.isEnabled = false
+
         setupListeners()
         setupObservers()
 
@@ -82,8 +85,13 @@ class DetalleFragment : Fragment() {
     private fun setupObservers() {
         // Presenta el documento solicitado por ID cuando el ViewModel lo publica.
         citaViewModel.citaSeleccionada.observe(viewLifecycleOwner) { cita ->
+            citaActual = cita
+
+            val disponible = cita != null
+            binding.btnEditarCita.isEnabled = disponible
+            binding.btnEliminarCita.isEnabled = disponible
+
             if (cita != null) {
-                citaActual = cita
                 mostrarDetalleCita(cita)
             }
         }
