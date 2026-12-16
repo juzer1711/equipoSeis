@@ -315,6 +315,238 @@ No se modificaron las versiones de dependencias, la configuración de Firebase n
 La integración en main queda sujeta a la revisión y aprobación del Pull Request.
 
 
+## HU-5 Editar Cita implementada
+
+### Objetivo
+
+Permitir al administrador de la veterinaria modificar los datos de una cita existente, manteniendo actualizada la agenda y conservando la identidad del documento almacenado en Firebase Firestore.
+
+### Flujo y responsabilidades
+
+- [EditarCitaFragment](app/src/main/java/com/example/dogapp/ui/editarcita/EditarCitaFragment.kt) conserva Data Binding, obtiene el ViewModel mediante `by viewModels()`, observa LiveData con `viewLifecycleOwner` y libera el binding en `onDestroyView()`.
+- La pantalla recibe el identificador documental `citaId` de la cita seleccionada desde Detalle.
+- [CitaViewModel](app/src/main/java/com/example/dogapp/viewmodel/CitaViewModel.kt) recupera la cita original, coordina las validaciones y realiza la actualización mediante corrutinas.
+- [RazaAdapter](app/src/main/java/com/example/dogapp/ui/adapter/RazaAdapter.kt) se reutiliza para filtrar las razas por sus letras iniciales desde dos caracteres, sin distinguir mayúsculas y minúsculas.
+- [RazaRepository](app/src/main/java/com/example/dogapp/repository/RazaRepository.kt) reutiliza Retrofit y DogApiService mediante la infraestructura de inyección de Hilt.
+- [CitaRepository](app/src/main/java/com/example/dogapp/repository/CitaRepository.kt) actualiza el documento existente en Firestore y espera la confirmación de la escritura.
+- El Fragment presenta el resultado de la operación y regresa a Home después de confirmar la actualización exitosa.
+
+### Interfaz y criterios de aceptación
+
+[fragment_editar_cita.xml](app/src/main/res/layout/fragment_editar_cita.xml) conserva el diseño heredado, los componentes Material y los recursos compartidos con Nueva Cita.
+
+| Criterio | Implementación | Validación manual reportada |
+| --- | --- | --- |
+| C1 | Fondo blanco, toolbar oscura con curvas inferiores, título centrado y flecha rosada que regresa al detalle. | Aprobado |
+| C2 | Nombre de la mascota precargado, hint flotante, borde morado y máximo 15 caracteres. | Aprobado |
+| C3 | Autocompletado de razas por prefijo desde dos caracteres mediante el catálogo de Dog API. | Aprobado |
+| C4 | Nombre del propietario precargado, hint flotante, borde morado y máximo 30 caracteres. | Aprobado |
+| C5 | Teléfono precargado, entrada numérica y máximo 10 dígitos. | Aprobado |
+| C6 | Botón rosado con icono y esquinas redondeadas, deshabilitado cuando falta un campo obligatorio. | Aprobado; comprobaciones individuales pendientes de confirmar |
+| C7 | Botón habilitado con los cuatro campos completos y texto blanco en negrita. | Aprobado |
+| C8 | Actualización del documento en Firestore y visualización de los cambios en Home. | Aprobado |
+
+El responsable reportó el cumplimiento de los ocho criterios de aceptación sobre la base disponible de HU-4. La validación definitiva de la navegación queda sujeta a la integración de dicha historia.
+
+### Validaciones y manejo de errores
+
+Se reutilizan las validaciones existentes del ViewModel:
+
+- Disponibilidad de la cita original antes de actualizar.
+- Nombre de la mascota obligatorio y máximo 15 caracteres.
+- Nombre del propietario obligatorio y máximo 30 caracteres.
+- Teléfono obligatorio, exclusivamente numérico y máximo 10 dígitos.
+- Raza perteneciente al catálogo obtenido desde la API.
+- Normalización de espacios y comparación de razas sin distinguir mayúsculas y minúsculas.
+- Bloqueo de solicitudes simultáneas mediante el estado de guardado.
+- Manejo de errores de imagen y almacenamiento mediante LiveData.
+- Conservación de los datos originales cuando la actualización falla.
+
+La contribución de HU-5 corrige el autocompletado reutilizando RazaAdapter y añade pruebas sobre la lógica de edición existente. No se duplican las validaciones ni se crean nuevos ViewModel o Repository.
+
+### Política de imágenes
+
+- Si la raza no cambia, se conserva la imagen original.
+- Si la raza cambia, se obtiene una nueva imagen correspondiente a la raza seleccionada.
+- Si la consulta de imagen falla o devuelve una URL vacía, se cancela la actualización.
+- La imagen se almacena en el mismo documento de la cita.
+
+Se mantienen los endpoints específicos de raza y subraza utilizados durante HU-3.
+
+| Operación | Endpoint |
+| --- | --- |
+| Catálogo de razas | `api/breeds/list/all` |
+| Imagen por raza | `api/breed/{raza}/images/random` |
+| Imagen por subraza | `api/breed/{raza}/{subraza}/images/random` |
+
+Esta política reutiliza la implementación compartida y conserva la discrepancia documentada entre el endpoint global mencionado en el PDF y el requisito de obtener una imagen correspondiente a la raza elegida.
+
+### Integración con Firebase Firestore
+
+Se reutiliza el contrato remoto establecido durante HU-2:
+
+`usuarios/{uid}/citas/{citaId}`
+
+La actualización utiliza la operación `update` sobre el documento existente.
+
+| Atributo | Comportamiento |
+| --- | --- |
+| ID documental | Se conserva |
+| turno | Se conserva |
+| sintoma | Se conserva |
+| nombreMascota | Editable |
+| raza | Editable |
+| nombrePropietario | Editable |
+| telefono | Editable |
+| imagenUrl | Se conserva o actualiza según la raza |
+
+La edición no crea una cita adicional ni incrementa el contador de turnos.
+
+No se añadieron colecciones, configuraciones de Firebase, modelos ni mecanismos de persistencia paralelos.
+
+### Pruebas unitarias
+
+[CitaViewModelEditarCitaTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelEditarCitaTest.kt) contiene 20 pruebas unitarias implementadas con JUnit, Mockito, InstantTaskExecutorRule y kotlinx-coroutines-test.
+
+| Escenario | Resultado |
+| --- | --- |
+| Recuperación de la cita original por ID | Aprobado |
+| Edición sin cita seleccionada | Aprobado |
+| Nombre de mascota vacío | Aprobado |
+| Nombre de mascota superior a 15 caracteres | Aprobado |
+| Nombre del propietario vacío | Aprobado |
+| Nombre del propietario superior a 30 caracteres | Aprobado |
+| Teléfono vacío | Aprobado |
+| Teléfono superior a 10 dígitos | Aprobado |
+| Teléfono con caracteres no numéricos | Aprobado |
+| Raza inválida | Aprobado |
+| Catálogo de razas no disponible | Aprobado |
+| Conservación de imagen cuando no cambia la raza | Aprobado |
+| Obtención de imagen al cambiar la raza | Aprobado |
+| Error al obtener la imagen | Aprobado |
+| URL de imagen vacía | Aprobado |
+| Error de actualización en Repository | Aprobado |
+| Bloqueo de actualizaciones simultáneas | Aprobado |
+| Conservación del ID, turno y síntoma | Aprobado |
+| Consumo del estado de actualización exitosa | Aprobado |
+| Consumo del mensaje de error | Aprobado |
+
+Las pruebas utilizan Application y Repository simulados. No requieren Firebase real, conexión a Internet ni emulador.
+
+Se simulan las llamadas a Android Log dentro de la clase de pruebas, siguiendo la estrategia utilizada en HU-3, sin desactivar globalmente las comprobaciones de Android.
+
+### Inventario de métodos evaluados
+
+Las pruebas de HU-5 ejercitan los siguientes métodos del CitaViewModel:
+
+- `cargarCitaPorId()`
+- `cargarRazas()`
+- `actualizarCita()`
+- `consumirCitaActualizada()`
+- `consumirErrorEditarCita()`
+
+Al considerar conjuntamente las pruebas de HU-2, HU-3 y HU-5, se obtiene el siguiente inventario:
+
+| Método | Estado |
+| --- | --- |
+| cargarCitaPorId | Evaluado |
+| eliminarCita | Pendiente |
+| cargarCitas | Evaluado |
+| cargarRazas | Evaluado |
+| guardarCita | Evaluado |
+| consumirCitaEliminada | Pendiente |
+| consumirCitaSeleccionada | Pendiente |
+| consumirCitaGuardada | Pendiente |
+| consumirErrorNuevaCita | Ejercitado |
+| actualizarCita | Evaluado |
+| consumirCitaActualizada | Evaluado |
+| consumirErrorEditarCita | Evaluado |
+
+Resultado del inventario:
+
+- Métodos declarados: 12.
+- Métodos ejercitados: 8.
+- Métodos no identificados en las pruebas: 4.
+- Porcentaje de métodos ejercitados: 66,67 %.
+- Mínimo solicitado: 50 %.
+
+Incluso excluyendo consumirErrorNuevaCita por no disponer de una comprobación independiente de su resultado, se obtienen 7 de 12 métodos, equivalentes al 58,33 %.
+
+Este cálculo corresponde a la revisión de los métodos declarados y las llamadas realizadas por las pruebas. No equivale a una medición instrumental de cobertura de métodos, líneas o ramas, ni certifica el porcentaje global de todos los ViewModel.
+
+### Resultados de validación
+
+Se ejecutaron los siguientes comandos:
+
+- `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelEditarCitaTest --no-configuration-cache`
+- `gradlew.bat :app:assembleDebug :app:testDebugUnitTest --no-configuration-cache`
+
+Ambas ejecuciones finalizaron con BUILD SUCCESSFUL.
+
+| Clase de prueba | Aprobadas |
+| --- | --- |
+| ExampleUnitTest | 1/1 |
+| SplashViewModelTest | 3/3 |
+| LoginViewModelTest | 8/8 |
+| CitaViewModelHomeTest | 4/4 |
+| CitaViewModelNuevaCitaTest | 14/14 |
+| CitaViewModelEditarCitaTest | 20/20 |
+| Total | 50/50 |
+
+Los reportes XML confirman cero fallos, cero errores y cero pruebas omitidas.
+
+El responsable reportó la validación funcional en el emulador, incluyendo:
+
+- Recuperación y precarga de los datos originales.
+- Modificación de los campos editables.
+- Autocompletado de razas por prefijo.
+- Actualización de la imagen al cambiar la raza.
+- Regreso automático a Home después de guardar.
+- Visualización de los datos actualizados.
+- Persistencia de los cambios después de reiniciar la aplicación.
+
+Las comprobaciones manuales no equivalen a pruebas instrumentadas. Las pruebas unitarias con Repository simulados tampoco certifican el funcionamiento real de Firebase, la red o las reglas remotas de seguridad.
+
+### Contrato de integración con HU-4
+
+HU-5 se desarrolla en una rama independiente:
+
+`feature/cristian/HU-5-editar-cita`
+
+La rama parte del commit `0cce9eb`, correspondiente a la integración de HU-3 mediante el Pull Request #4.
+
+Se conserva el contrato de navegación existente:
+
+- Argumento obligatorio: `citaId`.
+- Tipo de dato: String.
+- Identidad: ID documental de Firestore.
+- Acción: `action_detalleFragment_to_editarCitaFragment`.
+- Destino: `editarCitaFragment`.
+- Regreso mediante la flecha: detalle de la cita.
+- Regreso después de actualizar: Home.
+
+No se modificaron DetalleFragment, fragment_detalle.xml ni nav_graph.xml durante esta contribución.
+
+Una vez integrada HU-4, se deberá actualizar la rama de HU-5, revisar posibles conflictos y repetir las pruebas unitarias y funcionales de navegación.
+
+### Alcance de la contribución
+
+Responsable: Cristian Camilo Ospina Escobar.
+
+La contribución se concentra en la validación y finalización de HU-5, reutilizando la arquitectura MVVM, Repository, Hilt, Retrofit y Firebase establecida por el equipo.
+
+Archivos de código correspondientes a esta contribución:
+
+- `EditarCitaFragment.kt`: reutilización de RazaAdapter para el autocompletado.
+- `CitaViewModelEditarCitaTest.kt`: implementación de 20 pruebas unitarias.
+
+No se modificaron las versiones de dependencias, la configuración de Firebase, el modelo Cita, los Repository ni la lógica de producción del CitaViewModel.
+
+La integración en main queda sujeta a la incorporación de HU-4, la validación conjunta y la aprobación del Pull Request.
+
+
+
+
 
 ## Evidencia del código de clase
 
@@ -373,12 +605,16 @@ La app inicia en Splash y abre Login con Firebase Authentication. Las citas util
 
 Se mantiene un único CitaViewModel de producción. Sus tests se separan por responsabilidad:
 
+
 | Clase de pruebas | Responsabilidad |
 | --- | --- |
 | [CitaViewModelHomeTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelHomeTest.kt) | HU-2: listado, vacío, error y bloqueo de consultas simultáneas. |
 | [CitaViewModelNuevaCitaTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelNuevaCitaTest.kt) | HU-3: catálogo, validaciones y guardado. |
+| [CitaViewModelEditarCitaTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelEditarCitaTest.kt) | HU-5: recuperación, validaciones, edición, imágenes, errores y estados de actualización. |
 
-Para próximas entregas se proponen los nombres `CitaViewModelDetalleTest` y `CitaViewModelEditarTest`; todavía no están implementados. No crear otro ViewModel solo para organizar sus tests.
+Para HU-4 se propone mantener una clase independiente denominada `CitaViewModelDetalleTest`, sujeta a la implementación y los acuerdos de su responsable.
+
+Se mantiene un único ViewModel de producción. No crear otro ViewModel solo para organizar sus tests.
 
 Los nombres y esta separación son un acuerdo de legibilidad del equipo, no una exigencia literal del profesor. InventoryViewModelTest de clase 11 agrupa sus casos en una clase: ambas organizaciones permiten probar el mismo ViewModel con Repository simulados.
 
@@ -391,3 +627,28 @@ Se ejecutó `gradlew.bat :app:testDebugUnitTest --offline` con **BUILD SUCCESSFU
 El reporte registra el aviso de Mockito sobre la carga dinámica de Byte Buddy. Actualmente no impide las pruebas; advierte de restricciones futuras del JDK. Configurar Mockito como agente explícito queda como ajuste separado de herramientas, sin ocultar el aviso mediante opciones de la JVM.
 
 Solo Nueva Cita: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelNuevaCitaTest`.
+
+
+
+### Verificación de HU-5
+
+Se ejecutó `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelEditarCitaTest --no-configuration-cache` con BUILD SUCCESSFUL en 14 segundos.
+
+Los reportes XML confirman 20 pruebas de edición aprobadas, cero fallos, cero errores y cero omitidas.
+
+Posteriormente se ejecutó `gradlew.bat :app:assembleDebug :app:testDebugUnitTest --no-configuration-cache` con BUILD SUCCESSFUL en 7 segundos.
+
+Resultado general: 50 pruebas aprobadas.
+
+- Splash: 3.
+- Login: 8.
+- Home: 4.
+- Nueva Cita: 14.
+- Editar Cita: 20.
+- Plantilla: 1.
+
+El inventario conjunto de métodos del CitaViewModel identifica 8 de 12 métodos ejercitados, equivalentes al 66,67 %. Este resultado no corresponde a una ejecución instrumental con cobertura.
+
+La integración definitiva con HU-4 permanece pendiente.
+
+Solo Editar Cita: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelEditarCitaTest --no-configuration-cache`.

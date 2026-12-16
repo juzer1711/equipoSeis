@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
@@ -14,6 +13,7 @@ import android.widget.Toast
 import androidx.core.widget.doOnTextChanged
 import com.example.dogapp.R
 import dagger.hilt.android.AndroidEntryPoint
+import com.example.dogapp.ui.adapter.RazaAdapter
 
 // HU-5: presenta el borrador; el ViewModel valida y actualiza el registro original.
 @AndroidEntryPoint
@@ -81,11 +81,7 @@ class EditarCitaFragment : Fragment() {
         }
 
         citaViewModel.razas.observe(viewLifecycleOwner) { razas ->
-            val adaptador = ArrayAdapter(
-                requireContext(),
-                android.R.layout.simple_dropdown_item_1line,
-                razas
-            )
+            val adaptador = RazaAdapter(requireContext(), razas)
             binding.actvRaza.setAdapter(adaptador)
         }
 
