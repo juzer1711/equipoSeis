@@ -149,6 +149,19 @@ class EditarCitaFragment : Fragment() {
             }
         }
 
+        // HU-5: informa si falla la carga o la cita ya no está disponible.
+        citaViewModel.errorDetalle.observe(viewLifecycleOwner) { error ->
+            if (!error.isNullOrBlank()) {
+                citaViewModel.consumirErrorDetalle()
+
+                Toast.makeText(
+                    requireContext(),
+                    error,
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
         citaViewModel.errorEditarCita.observe(viewLifecycleOwner) { error ->
             if (!error.isNullOrBlank()) {
                 citaViewModel.consumirErrorEditarCita()

@@ -66,6 +66,8 @@
     <string name="dialog_eliminar_confirmar">Eliminar</string>
     <string name="dialog_eliminar_cancelar">Cancelar</string>
     <string name="cita_eliminada">Cita eliminada correctamente</string>
+    <string name="error_cargar_detalle">No se pudo cargar el detalle de la cita.</string>
+    <string name="error_eliminar_cita">No se pudo eliminar la cita. Intenta nuevamente.</string>
 
     <!-- HU 5: Editar Cita -->
     <string name="titulo_editar_cita">Editar Cita</string>

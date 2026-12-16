@@ -6,7 +6,7 @@ Continuación académica de DogApp, agenda de citas para mascotas. Esta copia in
 - Proyecto Firebase creado por el equipo: `dogapppro2-equipo-seis`.
 - Aplicación Android actual: `com.example.dogapp` (namespace y applicationId).
 - Nombre interno del proyecto Gradle: `DogApp`.
-- Jira del proyecto 2: pendiente de crear y enlazar.
+- Jira del proyecto 2: (https://correounivalle-team-c1om7tv1.atlassian.net/jira/software/projects/DOG2/boards/38?filter=&groupBy=none&atlOrigin=eyJpIjoiZDkwMGE4OTMwMzQzNDZiM2JlOTFkMzM5ZThiMDExYWIiLCJwIjoiaiJ9)
 - [Contrato de arquitectura e integración compartido](https://docs.google.com/document/d/1QJlRDIR8ad4fLAtUSY5d1xMsQwWs-zOt/edit?usp=sharing&ouid=116126031491031244498&rtpof=true&sd=true): fuente de las firmas y acuerdos detallados. Consultar su estado de aprobación; las propuestas pendientes no representan código ya implementado.
 
 ## Estado real de la base
@@ -612,9 +612,7 @@ Se mantiene un único CitaViewModel de producción. Sus tests se separan por res
 | [CitaViewModelNuevaCitaTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelNuevaCitaTest.kt) | HU-3: catálogo, validaciones y guardado. |
 | [CitaViewModelEditarCitaTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelEditarCitaTest.kt) | HU-5: recuperación, validaciones, edición, imágenes, errores y estados de actualización. |
 
-Para HU-4 se propone mantener una clase independiente denominada `CitaViewModelDetalleTest`, sujeta a la implementación y los acuerdos de su responsable.
-
-Se mantiene un único ViewModel de producción. No crear otro ViewModel solo para organizar sus tests.
+[CitaViewModelDetalleTest](app/src/test/java/com/example/dogapp/viewmodel/CitaViewModelDetalleTest.kt) contiene ocho casos de HU-4, ya incorporados desde main. HU-5 mantiene su suite independiente CitaViewModelEditarCitaTest, indicada en la tabla anterior. Se mantiene un único ViewModel de producción; no crear otro solo para organizar sus tests.
 
 Los nombres y esta separación son un acuerdo de legibilidad del equipo, no una exigencia literal del profesor. InventoryViewModelTest de clase 11 agrupa sus casos en una clase: ambas organizaciones permiten probar el mismo ViewModel con Repository simulados.
 
@@ -628,9 +626,7 @@ El reporte registra el aviso de Mockito sobre la carga dinámica de Byte Buddy. 
 
 Solo Nueva Cita: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelNuevaCitaTest`.
 
-
-
-### Verificación de HU-5
+### Verificación previa de HU-5 (antes de incorporar HU-4)
 
 Se ejecutó `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelEditarCitaTest --no-configuration-cache` con BUILD SUCCESSFUL en 14 segundos.
 
@@ -649,6 +645,41 @@ Resultado general: 50 pruebas aprobadas.
 
 El inventario conjunto de métodos del CitaViewModel identifica 8 de 12 métodos ejercitados, equivalentes al 66,67 %. Este resultado no corresponde a una ejecución instrumental con cobertura.
 
-La integración definitiva con HU-4 permanece pendiente.
+Estos resultados e inventario corresponden a la rama anterior a incorporar HU-4, no a la combinación actual. La validación conjunta posterior se registra al final de este documento.
 
 Solo Editar Cita: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelEditarCitaTest --no-configuration-cache`.
+
+## HU-4: detalle y eliminación en Firestore
+
+HU-4 fue integrada en main mediante el PR #7. Esta rama de HU-5 incorpora esos cambios y tiene validación conjunta; la aprobación y el merge del PR de HU-5 siguen pendientes.
+
+- [DetalleFragment](app/src/main/java/com/example/dogapp/ui/detalle/DetalleFragment.kt) recibe citaId como String y observa el registro recuperado por CitaViewModel y CitaRepository. Presenta nombre, turno, raza, síntoma, propietario, teléfono y la URL de imagen persistida mediante Glide.
+- [fragment_detalle.xml](app/src/main/res/layout/fragment_detalle.xml) conserva fondo blanco, toolbar gris con esquinas inferiores curvas, flecha rosada, tarjetas y botones flotantes de eliminar y editar.
+- La consulta y eliminación siguen Fragment → ViewModel → Repository → Firestore. La ruta corresponde al usuario autenticado; no se duplica el modelo ni se accede a Firebase desde la pantalla.
+- El ViewModel limpia la selección antes de consultar e informa ID vacío, documento inexistente y fallo de lectura. El Fragment limpia su referencia local y deshabilita Editar/Eliminar mientras no existe un registro cargado. Es una mejora del equipo, no un requisito adicional literal del PDF.
+- La confirmación de borrado es opcional según el PDF. Al aceptar, se espera delete().await() antes de publicar éxito, consumir el resultado y regresar al Home existente; Home vuelve a consultar en onStart(). Cancelar no solicita el borrado. Eliminar no renumera turnos.
+- Editar transmite el mismo citaId a HU-5. La finalización del autocompletado y las pruebas de edición se mantienen en el PR de HU-5: se retiraron de HU-4 el cambio a RazaAdapter en Edición y su suite duplicada. El formulario y la actualización heredados de la base compartida no se eliminan.
+- No se añade bloqueo de eliminaciones repetidas: queda fuera del alcance acordado de esta entrega.
+
+### Validación del 16 de diciembre de 2026
+
+Se ejecutó `gradlew.bat :app:testDebugUnitTest --offline` con BUILD SUCCESSFUL. Los XML confirman 38 pruebas aprobadas: Detalle 8, Home 4, Nueva Cita 14, Login 8, Splash 3 y plantilla 1; cero fallos, errores u omitidas. La ejecución no mide cobertura ni verifica servicios remotos reales.
+
+Los ocho casos de Detalle comprueban consulta correcta, documento inexistente con mensaje, ID vacío sin consulta, fallo de lectura, borrado correcto, ID vacío sin borrado, error de eliminación y consumo de estados.
+
+El responsable confirmó manualmente los datos del registro, navegación a Home y Edición, cancelación y eliminación, y ausencia del registro eliminado al reabrir la aplicación. Estas verificaciones no son pruebas instrumentadas ni certifican las reglas remotas de Firestore. El incidente de Login durante la prueba se diagnosticó como un fallo de conectividad/DNS del emulador, no como un cambio de HU-4.
+
+La rama de HU-5 incorpora main con HU-4 y conserva eliminarCita(citaId: String), errorDetalle y el autocompletado de HU-5. Edición ya observa el error de carga; existe una sola suite de edición y se ejecutaron las pruebas conjuntas. No se duplican modelo, Repository ni configuración de servicios.
+
+Solo Detalle: `gradlew.bat :app:testDebugUnitTest --tests com.example.dogapp.viewmodel.CitaViewModelDetalleTest`.
+
+## Validación conjunta HU-4 y HU-5: 16 de diciembre de 2026
+
+- Se incorporó main con HU-4 en la rama feature/cristian/HU-5-editar-cita. Los dos conflictos del README se resolvieron conservando la documentación de ambas historias.
+- [EditarCitaFragment](app/src/main/java/com/example/dogapp/ui/editarcita/EditarCitaFragment.kt) observa errorDetalle con viewLifecycleOwner, consume el mensaje atendido y muestra un Toast si falla la carga o la cita no existe. El botón de edición permanece deshabilitado sin registro seleccionado. No se consulta Firebase desde el Fragment.
+- Se ejecutó `gradlew.bat :app:testDebugUnitTest --offline` con BUILD SUCCESSFUL. Los XML confirman 58 tests aprobados: Detalle 8, Editar Cita 20, Home 4, Nueva Cita 14, Login 8, Splash 3 y plantilla 1. Cero fallos, errores u omitidos. No fue una ejecución con cobertura ni una prueba de Firebase real.
+- El responsable confirmó manualmente: apertura y precarga de Edición, regreso al detalle sin guardar, actualización sin cambiar raza y actualización cambiando raza. Home mostró los datos actualizados y la nueva imagen al cambiar raza. Son verificaciones manuales reportadas, no pruebas instrumentadas.
+- Se conservan ID, turno y síntoma al editar; si no cambia la raza se reutiliza la URL, y si cambia se obtiene una nueva antes de actualizar. La escritura se espera antes de regresar a Home.
+- Se mantiene una sola clase de tests de edición, CitaViewModelEditarCitaTest; las pruebas duplicadas retiradas de HU-4 no se reintroducen. Los casos adicionales de espacios y ceros iniciales quedan como refuerzo opcional, no como funcionalidad pendiente del PDF.
+- Las advertencias del procesador Hilt y de OpenJDK no impidieron ejecutar la suite. Los resultados no certifican las reglas remotas de Firestore ni el porcentaje global de cobertura de ViewModel.
+- La rama queda lista para revisión del PR de HU-5. Esta descripción no implica aprobación ni merge automático en main.
